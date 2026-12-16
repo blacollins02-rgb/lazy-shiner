@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Doc Collins Lazy Shiner code</title>
+<meta name="description" content="The two Arduino programs for a homemade rotating jar carousel: a scale calibration program and the main program that fills eight jars by weight. Each has a Copy button, with plain step-by-step setup for the Arduino app, the two libraries to add, and the board settings. Works as the code page a printed build workbook links to by QR code.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#ffffff,#1f2327);--ink:light-dark(#111417,#f2f4f6);--soft:light-dark(#4a535c,#a9b2bb);--line:light-dark(#b9c2ca,#323940);--red:#e8251a;--code:light-dark(#f3f5f7,#0f1214)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,7vw,50px)}
+h2{font-size:clamp(24px,5vw,32px);margin-bottom:8px}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+header{background:var(--ink);color:var(--bg);padding:28px 0 26px}
+header p{margin:10px 0 0;max-width:60ch;color:light-dark(#d5dbe0,#3a4148);font-size:17px}
+:root[data-theme=dark] header p{color:#3a4148}
+.warn{margin:18px 0 0;border-left:5px solid var(--red);padding:8px 12px;background:light-dark(#fff,#20262b);color:var(--ink);border-radius:0 8px 8px 0;font-size:16px}
+nav{display:flex;gap:8px;flex-wrap:wrap;padding:14px 0}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;border:1.5px solid var(--ink);border-radius:999px;padding:9px 14px;min-height:44px;display:inline-flex;align-items:center}
+section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 18px;margin:0 0 16px}
+ol{padding-left:1.3em;margin:8px 0 0}li{margin:0 0 8px}
+b.k{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-weight:600}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 0 8px}
+.bar span{color:var(--soft);font-size:15px}
+button{font:600 16px Inter,sans-serif;min-height:48px;padding:0 22px;border-radius:10px;border:0;background:var(--red);color:#fff;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+pre{margin:0;background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;font:13.5px/1.5 "JetBrains Mono",ui-monospace,monospace;-webkit-text-size-adjust:100%;max-height:70vh}
+.small{font-size:15px;color:var(--soft)}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--soft);font-weight:600}
+footer{padding:8px 0 40px;color:var(--soft);font-size:14px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>The Doc Collins Lazy Shiner code</h1>
+<p>The two programs that run the carousel. Load the first one once to calibrate the scale, then load the second one for good. The workbook's Code chapter walks through it step by step.</p>
+<p class="warn">This code has not been tested on a real build yet. Run it with water first, and expect to fix a thing or two.</p>
+</div></header>
+<main class="wrap">
+<nav class="scroll"><a href="#setup">Set up</a><a href="#calibrate">1. Calibrate</a><a href="#main">2. Main program</a><a href="#messages">Messages</a></nav>
+
+<section id="setup">
+<h2>Set up the Arduino app (once)</h2>
+<ol>
+<li>On a computer, download the free <b>Arduino IDE</b> from arduino.cc (Software page) and install it.</li>
+<li>Open it. Click <b class="k">Tools</b>, then <b class="k">Manage Libraries</b>. Search <b>HX711</b> and install the one by <b>Bogdan Necula</b>. Search <b>AccelStepper</b> and install the one by <b>Mike McCauley</b>.</li>
+<li>Plug the Nano into the computer with a Mini-USB data cable.</li>
+<li><b class="k">Tools</b> &gt; <b class="k">Board</b>: pick <b>Arduino Nano</b>. <b class="k">Tools</b> &gt; <b class="k">Processor</b>: pick <b>ATmega328P (Old Bootloader)</b>. <b class="k">Tools</b> &gt; <b class="k">Port</b>: pick the one that showed up when you plugged it in.</li>
+<li>If no port shows up, the computer needs the CH340 driver for this kind of Nano. Search "ELEGOO CH340 driver", install it, and unplug and replug the board.</li>
+</ol>
+<p class="small">To load a program: copy it below, click File &gt; New in the Arduino app, delete what's there, paste, then click the right-arrow Upload button. "Done uploading" means it worked.</p>
+</section>
+
+<section id="calibrate">
+<h2>1. Calibration program</h2>
+<p>This works out the number your scale needs. Have a jar of water you already weighed on a kitchen scale, in grams.</p>
+<ol>
+<li>Empty the turntable, upload this, then open <b class="k">Tools</b> &gt; <b class="k">Serial Monitor</b> and set it to <b>9600 baud</b>.</li>
+<li>Follow the messages. When it prints the raw reading, divide it by the jar's weight in grams.</li>
+<li>Write that answer in the workbook. It's your CAL_FACTOR.</li>
+</ol>
+<div class="bar"><span>18 lines</span><button type="button" data-copy="cal">Copy calibration code</button></div>
+<pre id="cal">#include &quot;HX711.h&quot;
+HX711 scale;
+
+void setup() {
+  Serial.begin(9600);
+  scale.begin(A1, A0);  // DT, SCK
+  Serial.println(&quot;Empty turntable. Zeroing in 5 seconds...&quot;);
+  delay(5000);
+  scale.tare(20);
+  Serial.println(&quot;Put a jar of water you weighed on a kitchen scale on the turntable. Reading in 15 seconds...&quot;);
+  delay(15000);
+  long raw = scale.get_value(20);
+  Serial.print(&quot;Raw reading: &quot;);
+  Serial.println(raw);
+  Serial.println(&quot;CAL_FACTOR = raw reading / weight in grams&quot;);
+}
+
+void loop() {}
+</pre>
+</section>
+
+<section id="main">
+<h2>2. Main program</h2>
+<p>Change the two numbers near the top before you upload:</p>
+<ol>
+<li><b>TARGET_GRAMS</b>: how many grams go in each jar. Start at 350 for pint jars or 700 for quarts.</li>
+<li><b>CAL_FACTOR</b>: the number from the calibration program.</li>
+</ol>
+<div class="bar"><span>115 lines</span><button type="button" data-copy="main">Copy main code</button></div>
+<pre id="main">#include &lt;AccelStepper.h&gt;
+#include &quot;HX711.h&quot;
+
+// ---------- Settings you change ----------
+const float TARGET_GRAMS = 350.0;   // weight to collect per jar
+const float CAL_FACTOR   = 420.0;   // from the calibration sketch
+
+// ---------- Fixed settings ----------
+const int  NUM_JARS      = 8;
+const long STEPS_PER_REV = 3200;                    // 200-step motor x 1/16
+const long STEPS_PER_JAR = STEPS_PER_REV / NUM_JARS; // 400 steps = 45 degrees
+const float MAX_SPEED    = 300;  // steps per second (slow = no sloshing)
+const float ACCEL        = 100;  // steps per second squared
+
+const int STEP_PIN = 2, DIR_PIN = 3, EN_PIN = 4;
+const int HOME_PIN = 5, BUTTON_PIN = 6, BUZZER_PIN = 7;
+const int HX_DT = A1, HX_SCK = A0;
+
+AccelStepper motor(AccelStepper::DRIVER, STEP_PIN, DIR_PIN);
+HX711 scale;
+
+int jar = 0;           // 0 to 7, the jar under the spout
+float zeroGrams = 0;   // reading right after the last turn
+unsigned long lastPrint = 0;
+
+void beep(int ms) {
+  digitalWrite(BUZZER_PIN, HIGH); delay(ms);
+  digitalWrite(BUZZER_PIN, LOW);
+}
+
+void alarmForever(const char* why) {
+  digitalWrite(EN_PIN, HIGH);   // motor off
+  Serial.print(&quot;ALARM: &quot;); Serial.println(why);
+  while (true) { beep(300); delay(300); }  // until you press reset
+}
+
+float readGrams() {
+  unsigned long start = millis();
+  while (!scale.is_ready()) {
+    if (millis() - start &gt; 2000) alarmForever(&quot;scale not responding&quot;);
+  }
+  return scale.get_units(5);
+}
+
+bool atHome() { return digitalRead(HOME_PIN) == LOW; }
+
+void waitForButton() {
+  while (digitalRead(BUTTON_PIN) == HIGH) {}
+  delay(50);
+  while (digitalRead(BUTTON_PIN) == LOW) {}
+}
+
+void findHome() {
+  motor.setSpeed(150);
+  long steps = 0;
+  while (!atHome()) {
+    if (motor.runSpeed()) steps++;
+    if (steps &gt; STEPS_PER_REV + 200) alarmForever(&quot;home switch not found&quot;);
+  }
+  motor.setCurrentPosition(0);
+  delay(2000);
+}
+
+void nextJar() {
+  motor.move(STEPS_PER_JAR);
+  while (motor.distanceToGo() != 0) motor.run();
+  delay(2000);   // let the jars settle before weighing
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(EN_PIN, OUTPUT);
+  pinMode(BUZZER_PIN, OUTPUT);
+  pinMode(HOME_PIN, INPUT_PULLUP);
+  pinMode(BUTTON_PIN, INPUT_PULLUP);
+  digitalWrite(EN_PIN, LOW);   // motor on
+
+  scale.begin(HX_DT, HX_SCK);
+  scale.set_scale(CAL_FACTOR);
+  motor.setMaxSpeed(MAX_SPEED);
+  motor.setAcceleration(ACCEL);
+
+  Serial.println(&quot;Load empty jars, then press start.&quot;);
+  waitForButton();
+  findHome();
+  jar = 0;
+  zeroGrams = readGrams();
+  beep(100);
+  Serial.println(&quot;Filling jar 1&quot;);
+}
+
+void loop() {
+  float added = readGrams() - zeroGrams;
+
+  if (millis() - lastPrint &gt; 2000) {
+    Serial.print(&quot;Jar &quot;); Serial.print(jar + 1);
+    Serial.print(&quot;: &quot;); Serial.print(added, 0); Serial.println(&quot; g&quot;);
+    lastPrint = millis();
+  }
+
+  if (added &lt; -50) alarmForever(&quot;weight dropped, was a jar bumped or removed?&quot;);
+
+  if (added &gt;= TARGET_GRAMS) {
+    if (jar == NUM_JARS - 1) alarmForever(&quot;all jars full&quot;);
+
+    nextJar();
+    jar++;
+
+    if (jar == 1 &amp;&amp; atHome()) alarmForever(&quot;turntable did not move&quot;);
+
+    zeroGrams = readGrams();
+    Serial.print(&quot;Filling jar &quot;); Serial.println(jar + 1);
+    if (jar == NUM_JARS - 1) { beep(150); delay(150); beep(150); delay(150); beep(150); }
+  }
+}
+</pre>
+<p class="small">If the turntable turns the wrong way, change <b>motor.move(STEPS_PER_JAR)</b> to <b>motor.move(-STEPS_PER_JAR)</b> and <b>setSpeed(150)</b> to <b>setSpeed(-150)</b>, then upload again.</p>
+</section>
+
+<section id="messages">
+<h2>What the messages mean</h2>
+<p>Open the Serial Monitor at 9600 while it runs to see these.</p>
+<table class="stack"><thead><tr><th>Message</th><th>What it means</th></tr></thead><tbody>
+<tr><td>Jar 3: 212 g</td><td>Normal. Printed every 2 seconds while a jar fills.</td></tr>
+<tr><td>ALARM: all jars full</td><td>Jar 8 hit the target. Stop the still and swap jars. Press reset on the Nano to start over.</td></tr>
+<tr><td>ALARM: weight dropped</td><td>The weight fell by more than 50 g. A jar was bumped or lifted off.</td></tr>
+<tr><td>ALARM: home switch not found</td><td>It turned a full circle without clicking the home switch. Check the switch screw and wires.</td></tr>
+<tr><td>ALARM: turntable did not move</td><td>The motor didn't turn. Check the motor wires, the power and the driver's current setting.</td></tr>
+<tr><td>ALARM: scale not responding</td><td>The HX711 board isn't answering. Check its four wires to the Nano.</td></tr>
+</tbody></table>
+<p class="small">Every alarm turns the motor off and beeps until you press the reset button on the Nano.</p>
+</section>
+</main>
+<footer class="wrap">Same code as the build blueprint, December 15, 2026.</footer>
+<script>
+{
+for(const b of document.querySelectorAll('button[data-copy]')){
+ const label=b.textContent;
+ b.addEventListener('click',async()=>{
+  const t=document.getElementById(b.dataset.copy).textContent;
+  try{await navigator.clipboard.writeText(t);b.textContent='Copied'}
+  catch(e){const r=document.createRange();r.selectNodeContents(document.getElementById(b.dataset.copy));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected, now copy'}
+  setTimeout(()=>b.textContent=label,2000);
+ });
+}
+}
+</script>
+</body>
+</html>

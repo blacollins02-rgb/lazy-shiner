@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Doc Collins Lazy Shiner 3D</title>
+<meta name="description" content="The Doc Collins Lazy Shiner 3D: an interactive 3D model of a homemade rotating jar carousel built from plywood, a lazy susan bearing, a stepper motor, a load cell and an Arduino Nano. You rotate and zoom the model, float every piece apart so the hidden ones show, step through the build one step at a time, run a fill cycle, and click any part to see what it does, what it costs and a link to buy it. Each part has a notes box, and a parts list below keeps a running total of the build cost.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#c4c8cb,#121518);--panel:light-dark(#e6e8e9,#1d2226);--ink:light-dark(#08090b,#eef0f2);--soft:light-dark(#22272b,#c3cad0);
+--line:light-dark(#959ca2,#3a4248);--accent:light-dark(#f2b705,#f5b800);--accentInk:light-dark(#5a3a00,#f5b800);--green:light-dark(#2e6b3f,#6fbf73);--warn:light-dark(#b3261e,#ff6b5e);
+--mono:"IBM Plex Mono",ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Oswald,"Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
+a{color:var(--accentInk)}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button:focus-visible,textarea:focus-visible,a:focus-visible,tr:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button.on{background:var(--ink);color:var(--bg)}
+button.go{background:var(--accent);border-color:var(--accentInk);color:#fff}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header{padding:22px 0 14px}
+.head{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(32px,5vw,50px)}
+.sub{color:var(--soft);margin:6px 0 0;max-width:62ch}
+.total{text-align:right}
+.total b{display:block;font:700 clamp(34px,5vw,48px)/1 var(--mono);color:var(--accentInk)}
+.total span{color:var(--soft);font-size:14px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:stretch}
+#view{position:relative;height:min(68vh,640px);min-height:380px;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;touch-action:none}
+#view canvas{display:block;width:100%;height:100%}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--soft);text-align:center;padding:20px}
+.tools{position:absolute;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;gap:8px;pointer-events:none}
+.tools button{pointer-events:auto;background:var(--panel)}
+.tools button.on{background:var(--ink);color:var(--panel)}
+.tools button.go{background:var(--accent);color:#111}
+#status{position:absolute;left:12px;bottom:12px;right:12px;font-weight:600;font-size:15px;pointer-events:none}
+#status span{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;display:inline-block}
+#status.alarm span{background:var(--warn);color:#fff;border-color:var(--warn)}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:14px;padding:5px 9px;border-radius:7px;white-space:nowrap;display:none;z-index:2}
+#hint{position:absolute;right:12px;bottom:12px;color:var(--soft);font-size:13px;pointer-events:none;text-align:right}
+aside{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px}
+aside h2{font-size:30px}
+.role{margin:0;color:var(--soft)}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:4px 0}
+.facts div{border-top:2px solid var(--line);padding-top:6px}
+.facts small{display:block;color:var(--soft);font-size:13px}
+.facts strong{font-size:18px}
+.est{font-size:13px;font-weight:600;color:var(--accentInk)}
+.ok{font-size:13px;font-weight:600;color:var(--green)}
+.where{font-size:14px;color:var(--soft);margin:0}
+label{font-weight:600}
+textarea{width:100%;min-height:150px;flex:1;font:16px/1.5 "IBM Plex Sans",sans-serif;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+aside .pnum{margin:-4px 0 0;font-size:14px;color:var(--soft);font-weight:600}
+.conn{border-left:3px solid var(--accent);padding:2px 0 2px 10px}
+.conn small{display:block;color:var(--soft);font-size:13px;font-weight:600}
+.conn p{margin:0;font-size:15px}
+.conn[hidden],.pnum[hidden]{display:none}
+#items td:first-child{font:700 20px/1.2 var(--mono);color:var(--accentInk)}
+#card{position:absolute;right:12px;bottom:12px;width:min(370px,calc(100% - 24px));max-height:calc(100% - 80px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 6px 20px rgb(0 0 0/.18)}
+#card[hidden]{display:none}
+#cClose{position:absolute;top:8px;right:8px;min-height:34px;padding:0 10px;font-size:14px}
+#cNum{display:block;font:700 26px/1 var(--mono);color:var(--accentInk)}
+#cName{font-size:22px;margin:2px 70px 2px 0}
+#cFrom{margin:0 0 8px;font-size:13px;color:var(--soft)}
+#card small{display:block;font-size:13px;font-weight:600;color:var(--soft)}
+#cConn{margin:2px 0 6px;font-size:15px}
+#cCorner{font-size:14px;font-weight:600}
+.corner{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.corner svg{width:100%;height:auto}
+.corner .wood{fill:light-dark(#e8cf9f,#8a6f48);stroke:var(--ink);stroke-width:1.5}
+.corner .ply{fill:light-dark(#d6b483,#7a6040);stroke:var(--ink);stroke-width:1.5}
+.corner .cell{fill:light-dark(#c7cbd0,#9aa0a6);stroke:var(--ink);stroke-width:1.5}
+.corner .metal{fill:light-dark(#6d7277,#c9ccd0)}
+.corner .trayS{fill:light-dark(#b9bcc0,#6d7277)}
+.corner .wire{fill:none;stroke:#a33;stroke-width:3}
+.corner .call circle{fill:var(--accent)}
+.corner .call text{fill:#111;font:700 15px "IBM Plex Sans",sans-serif;text-anchor:middle}
+.corner .call path{stroke:var(--accent);stroke-width:1.5;fill:none}
+.corner .dim{fill:var(--soft);font:13px "IBM Plex Sans",sans-serif}
+.callouts{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:15px}
+.callouts li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:start}
+.callouts b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#111;font-size:14px}
+@media(max-width:900px){.corner{grid-template-columns:minmax(0,1fr)}}
+#saved{font-size:13px;color:var(--soft);min-height:1.3em;margin:0}
+.list{padding:36px 0 20px}
+.list h2{font-size:clamp(28px,4vw,40px);margin-bottom:6px}
+.list p{margin:0 0 14px;color:var(--soft)}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--soft);font-weight:600}
+td.num,th.num{text-align:right;white-space:nowrap}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:light-dark(#f3e7d2,#2c241b)}
+tbody tr.sel{background:light-dark(#f6dcc8,#3a2618)}
+tr.group td{background:var(--bg);font-weight:700;font-family:var(--mono);font-size:19px;cursor:default}
+tfoot td{font-weight:700;font-size:18px;border-bottom:0}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--green);margin-left:6px;vertical-align:middle}
+.small{font-size:14px;color:var(--soft)}
+.extra{margin:12px 0 0!important;color:var(--ink)!important}
+#stepBox{position:absolute;left:12px;bottom:12px;width:min(460px,calc(100% - 24px));max-height:calc(100% - 90px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 6px 20px rgb(0 0 0/.18)}
+#stepBox[hidden],#status[hidden],#hint[hidden]{display:none}
+#sNum{display:block;font-size:13px;color:var(--soft)}
+#sTitle{font-size:24px;margin:2px 0 4px}
+#sText{margin:0 0 6px;font-size:15px}
+#sNext{margin:0 0 10px;font-size:14px;color:var(--soft);font-weight:600}
+.sBtns{display:flex;gap:8px}
+button:disabled{opacity:.4;cursor:default}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.steps button{width:100%;min-height:44px;display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:10px;align-items:start;text-align:left;padding:10px 12px;border:1px solid var(--line);background:var(--panel);font-weight:400}
+.steps .sn{font:700 22px/1 var(--mono);color:var(--soft);padding-top:2px}
+.steps b{display:block;font-weight:600}
+.steps small{display:block;color:var(--soft);font-size:14px;line-height:1.45}
+.steps li.done .sn{color:var(--green)}
+.steps li.done b::after{content:"  done";font-size:13px;color:var(--green);font-weight:600}
+.steps li.now button{border-color:var(--accentInk);box-shadow:inset 4px 0 0 var(--accent)}
+.steps li.now .sn{color:var(--accentInk)}
+footer{padding:10px 0 40px;font-size:14px;color:var(--soft)}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}#view{height:62vh}.total{text-align:left}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8em;text-align:start}.stack td.num{text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-7.5em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}.stack tr.group td{padding-inline-start:12px}.stack tr.group td::before{display:none}tfoot td{padding-inline-start:12px}#hint{display:none}}
+
+html{-webkit-text-size-adjust:100%}
+button,select,a,tr{touch-action:manipulation}
+.wrap{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.viewcol{display:flex;flex-direction:column;gap:10px}
+.picker{display:flex;gap:10px;align-items:center}
+.picker label{white-space:nowrap}
+.picker select{flex:1;font:16px "IBM Plex Sans",sans-serif;min-height:44px;padding:0 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink)}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#labels .lb{position:absolute;left:0;top:0;min-height:0;height:26px;min-width:26px;padding:0 6px;border-radius:13px;border:1.5px solid var(--accent);background:var(--panel);color:var(--ink);font:700 14px/23px "IBM Plex Sans",sans-serif;pointer-events:auto;display:none;will-change:transform}
+#labels .lb::after{content:"";position:absolute;inset:-7px}
+#labels .lb.sel{background:var(--accent);color:#111}
+#cHowB[hidden],#dHow[hidden]{display:none}
+#cHowB small{margin-top:4px}
+#cHow{margin:2px 0 6px;font-size:15px}
+.cuT{font-size:clamp(22px,3vw,28px);margin:26px 0 4px;scroll-margin-top:12px}
+.cuP{margin:0 0 10px}
+.check{margin:10px 0 0;padding:10px 12px;border-left:3px solid var(--accent);background:var(--panel);border-radius:0 10px 10px 0;color:var(--ink)!important}
+.corner .ball{fill:light-dark(#444,#ddd)}
+.corner .motorB{fill:light-dark(#3b3f44,#5b6067);stroke:var(--ink);stroke-width:1.5}
+.corner .coup{fill:light-dark(#a7adb3,#c9ccd0);stroke:var(--ink);stroke-width:1.2}
+.corner .jar{fill:none;stroke:var(--soft);stroke-width:2;stroke-dasharray:5 4}
+.corner .swB{fill:light-dark(#2f2f2f,#555);stroke:var(--ink);stroke-width:1.2}
+.corner .lever{stroke:light-dark(#888,#ccc);stroke-width:3;fill:none}
+.corner .roller{fill:light-dark(#888,#ccc)}
+.corner .wire2{fill:none;stroke:light-dark(#222,#ddd);stroke-width:3}
+.corner .arr2{fill:none;stroke:var(--soft);stroke-width:1.5}
+.corner .table{fill:light-dark(#cdb892,#4a3d2c)}
+.corner .funnelS{fill:light-dark(#c9ccd0,#9aa0a6);stroke:var(--ink);stroke-width:1.2}
+.corner .tubeS{fill:none;stroke:light-dark(#8fb7c9,#7fb8d0);stroke-width:5;stroke-linecap:round}
+.corner .zip{stroke:var(--ink);stroke-width:2}
+.corner .clamp{fill:none;stroke:light-dark(#555,#bbb);stroke-width:4}
+.corner .drop{fill:light-dark(#8fb7c9,#7fb8d0)}
+.corner .baseO{fill:light-dark(#efdcb8,#3a2f22);stroke:var(--soft);stroke-dasharray:6 5}
+.corner .cellT{fill:light-dark(#c7cbd0,#9aa0a6);stroke:var(--ink);stroke-width:1.5}
+.corner .wBlk{fill:none;stroke:light-dark(#111,#000);stroke-width:4}
+.corner .wWhtO{fill:none;stroke:light-dark(#777,#888);stroke-width:6}
+.corner .wWht{fill:none;stroke:#fff;stroke-width:3}
+.corner .wRed{fill:none;stroke:#c0392b;stroke-width:3}
+.corner .joint{fill:var(--accent)}
+.corner .hx{fill:light-dark(#2f5d50,#2f5d50);stroke:var(--ink)}
+.corner .pin{fill:#fff;font:700 13px "IBM Plex Sans",sans-serif}
+.corner .lab{fill:var(--ink);font:600 13px "IBM Plex Sans",sans-serif}
+@media(hover:none){#tip{display:none!important}}
+@media(max-width:600px){
+ header{padding:14px 0 8px}.sub{font-size:15px}
+ #view{height:min(72svh,600px);min-height:420px;border-radius:12px}
+ .tools{left:8px;right:8px;top:8px;gap:6px}
+ .tools button{min-height:40px;padding:0 10px;font-size:15px}
+ #card,#stepBox{left:8px;right:8px;bottom:8px;width:auto;max-height:52%}
+ #cClose{min-height:40px}
+ .sBtns button{flex:1}
+ #status{left:8px;right:8px;bottom:8px;font-size:14px}
+ aside{padding:16px}
+ .picker label{display:none}
+ .corner{padding:10px}
+}
+
+/* mechanical look */
+.kick{display:block;font-family:var(--mono);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ink);margin-bottom:4px}
+.sub,.list p,.role,.where{color:var(--ink)!important}
+body{background-color:var(--bg);background-image:linear-gradient(color-mix(in srgb,var(--line) 28%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--line) 28%,transparent) 1px,transparent 1px);background-size:24px 24px}
+h1,h2,h3{text-transform:uppercase;letter-spacing:.02em;font-weight:600}
+h1{letter-spacing:.03em}
+header{position:relative;padding-bottom:22px;margin-bottom:6px}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:10px;background:repeating-linear-gradient(-45deg,var(--accent) 0 14px,#111 14px 28px);border-block:1px solid #111}
+.sub{font-size:15px}
+.total{border:1.5px solid var(--ink);background:var(--panel);padding:8px 14px;border-radius:3px;box-shadow:3px 3px 0 var(--ink)}
+.total b{font-family:var(--mono);font-weight:700;letter-spacing:-.02em}
+.total span{font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+button{border-radius:3px;font-family:var(--mono);font-weight:600;font-size:14px;text-transform:uppercase;letter-spacing:.04em}
+.steps button{text-transform:none;letter-spacing:0;font-family:"IBM Plex Sans",sans-serif;font-size:16px}
+#view{border-radius:4px;border:1.5px solid var(--ink);background:radial-gradient(ellipse at 50% 35%,color-mix(in srgb,var(--panel) 92%,#fff),var(--panel) 70%)}
+aside,.corner{position:relative;border-radius:4px;border:1.5px solid var(--ink);box-shadow:inset 0 0 0 4px var(--panel),inset 0 0 0 5px var(--line)}
+aside::before,.corner::before{content:"";position:absolute;inset:7px;pointer-events:none;background:radial-gradient(circle at 4px 4px,var(--soft) 2px,transparent 2.6px) top left/9px 9px no-repeat,radial-gradient(circle at 4px 4px,var(--soft) 2px,transparent 2.6px) top right/9px 9px no-repeat,radial-gradient(circle at 4px 4px,var(--soft) 2px,transparent 2.6px) bottom left/9px 9px no-repeat,radial-gradient(circle at 4px 4px,var(--soft) 2px,transparent 2.6px) bottom right/9px 9px no-repeat}
+aside h2{font-size:28px}
+.facts div{border-top:2px solid var(--ink)}
+.facts small,.conn small,#card small{font-family:var(--mono);text-transform:uppercase;letter-spacing:.05em;font-size:11.5px}
+.facts strong{font-family:var(--mono)}
+.conn,.check{border-left:4px solid var(--accent)}
+.check{border-radius:0 3px 3px 0}
+textarea,.picker select{border-radius:3px;border-color:var(--ink)}
+#card,#stepBox{border-radius:3px;border:1.5px solid var(--ink);border-top:6px solid var(--accent);box-shadow:4px 4px 0 rgb(0 0 0/.35)}
+#cNum{font-family:var(--mono)}
+#status span{border-radius:3px;font-family:var(--mono);font-size:13px;text-transform:uppercase;letter-spacing:.04em;border-color:var(--ink)}
+#tip{border-radius:2px;font-family:var(--mono);font-size:13px}
+#labels .lb{border-radius:3px;font-family:var(--mono);font-size:13px;border-color:var(--ink);background:var(--accent);color:#111}
+#labels .lb.sel{background:#111;color:var(--accent)}
+.list h2{display:flex;align-items:center;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:8px;margin-bottom:12px}
+.list h2::before{content:"";width:14px;height:14px;background:var(--accent);border:1.5px solid var(--ink);flex:none}
+.cuT{display:flex;align-items:center;gap:10px}
+.cuT::before{content:"";width:10px;height:10px;background:var(--ink);flex:none}
+table{border-radius:3px;border:1.5px solid var(--ink)}
+th{font-family:var(--mono);text-transform:uppercase;letter-spacing:.05em;font-size:12px;background:color-mix(in srgb,var(--ink) 9%,var(--panel));color:var(--ink)}
+tbody tr:hover{background:color-mix(in srgb,var(--accent) 14%,var(--panel))}
+tbody tr.sel{background:color-mix(in srgb,var(--accent) 32%,var(--panel))}
+tr.group td{font-family:Oswald,sans-serif;text-transform:uppercase;letter-spacing:.04em;font-size:16px;background:color-mix(in srgb,var(--ink) 6%,var(--bg))}
+#items td:first-child{font-family:var(--mono);font-size:17px}
+td.num{font-family:var(--mono)}
+tfoot td{font-family:var(--mono)}
+.callouts b{border-radius:3px;font-family:var(--mono);border:1.5px solid var(--ink)}
+.steps button{border-radius:3px;border-color:var(--line)}
+.steps .sn{font-family:var(--mono);font-size:18px}
+.steps li.now button{border-color:var(--ink);box-shadow:inset 6px 0 0 var(--accent)}
+.dot{border-radius:1px}
+footer{font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+@media(max-width:600px){#view{border-radius:3px}.tools button{font-size:13px;padding:0 9px}header{padding-bottom:18px}.total{box-shadow:2px 2px 0 var(--ink)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').tHead?.rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="wrap">
+ <div class="head">
+  <div>
+   <span class="kick">Parts explorer</span>
+   <h1>The Doc Collins Lazy Shiner</h1>
+   <p class="sub">Eight mason jars on a turning plywood board, four load cells underneath that weigh the whole thing, and an Arduino that moves to the next jar when the current one hits your set weight. Tap any piece to see its number, what it connects to and how, and what it costs. Turn on Numbers to label every piece, or pick one from the list under the model.</p>
+  </div>
+  <div class="total"><b id="grand">$142.99</b><span>parts to buy, mostly estimated prices</span></div>
+ </div>
+</header>
+
+<main class="wrap">
+ <section class="stage">
+  <div class="viewcol">
+  <div id="view">
+   <div id="loading">Loading the 3D model…</div>
+   <div class="tools">
+    <button id="bFloat" type="button" aria-pressed="false">Float apart</button>
+    <button id="bSteps" type="button" aria-pressed="false">Build steps</button>
+    <button id="bNums" type="button" aria-pressed="false">Numbers</button>
+    <button id="bRun" type="button" class="go">Run a fill cycle</button>
+    <button id="bReset" type="button">Reset</button>
+   </div>
+   <div id="status"></div>
+   <div id="hint">Drag to turn, scroll or pinch to zoom</div>
+   <div id="labels" aria-hidden="true"></div>
+   <div id="tip"></div>
+   <div id="card" hidden aria-live="polite">
+    <button id="cClose" type="button" aria-label="Close">Close</button>
+    <b id="cNum"></b>
+    <h3 id="cName"></h3>
+    <p id="cFrom"></p>
+    <small>Connects to and how</small>
+    <p id="cConn"></p>
+    <div id="cHowB" hidden><small>How to do it</small><p id="cHow"></p></div>
+    <a id="cCorner" href="#closeups" hidden>See the close-up drawing</a>
+   </div>
+   <div id="stepBox" hidden aria-live="polite">
+    <b id="sNum"></b>
+    <h3 id="sTitle"></h3>
+    <p id="sText"></p>
+    <p id="sNext"></p>
+    <div class="sBtns"><button id="sBack" type="button">Back</button><button id="sFwd" type="button" class="go">Next step</button></div>
+   </div>
+  </div>
+  <div class="picker"><label for="pick">Find a piece</label><select id="pick"><option value="">Pick a piece by number</option></select></div>
+  </div>
+  <aside aria-live="polite">
+   <h2 id="dName">Pick a part</h2>
+   <p class="pnum" id="dPart" hidden></p>
+   <p class="role" id="dRole"></p>
+   <div class="conn" id="dConn" hidden><small>Connects to</small><p id="dConnT"></p></div>
+   <div class="conn" id="dHow" hidden><small>How to do it</small><p id="dHowT"></p></div>
+   <div class="facts">
+    <div><small>Quantity</small><strong id="dQty"></strong></div>
+    <div><small>Cost</small><strong id="dCost"></strong> <span id="dEst"></span></div>
+   </div>
+   <p class="where" id="dWhere"></p>
+   <p class="where" id="dLink"></p>
+   <label for="notes" id="notesL">Your notes on this part</label>
+   <textarea id="notes" placeholder="Loading your notes…" readonly></textarea>
+   <p id="saved"></p>
+  </aside>
+ </section>
+
+ <section class="list">
+  <h2>Every part and what it costs</h2>
+  <p>Prices come from the December 15 build blueprint. Only the lazy susan bearing was checked on the store's site; the rest are estimates, so confirm each one on its listing. Click a row to find the part in the model.</p>
+  <div class="scroll">
+  <table class="stack" id="parts">
+   <thead><tr><th>Part</th><th>What it does</th><th>Quantity</th><th class="num">Cost</th></tr></thead>
+   <tbody id="rows"></tbody>
+   <tfoot><tr><td colspan="3">Total to buy</td><td class="num" id="foot"></td></tr></tfoot>
+  </table>
+  </div>
+  <p class="extra"><strong>Also needed, not in the total:</strong> a Mini-USB data cable for the Nano (a charge-only cable won't work), hookup wire, solder, heat shrink tubing, 2 tiny screws for the home switch, a multimeter and a soldering iron. Skip any you already have.</p>
+ </section>
+</main>
+<section class="wrap list" id="itemsSec">
+ <h2>Every piece, numbered</h2>
+ <p>Each piece in the model has its own number. Tap it in the model, or turn on Numbers to label every piece. Tap a row here to find it. "Connects to" says what it touches and how it's held, and "How" says how to do it.</p>
+ <div class="scroll">
+ <table class="stack" id="items">
+  <thead><tr><th class="num">#</th><th>Piece</th><th>Connects to</th><th>How</th><th>Comes from</th></tr></thead>
+  <tbody id="itemRows"></tbody>
+ </table>
+ </div>
+</section>
+<section class="wrap list" id="stepsSec">
+ <h2>Build steps</h2>
+ <p>These follow the current blueprint. As we write the full instructions, this list gets updated. Click a step to see it on the model. Your place in the steps is saved.</p>
+ <ol class="steps" id="stepList"></ol>
+</section>
+<section class="wrap list" id="closeups">
+  <h2>Close-ups of the tricky parts</h2>
+  <p>Drawings of how the hardest joints go together, with each piece's number from the model. Screw sizes are suggestions; any similar size works.</p>
+  <h3 class="cuT" id="cornerSec">1. One corner: how the load cells attach to the wood</h3>
+  <p class="cuP">Side view of one corner, cut through the middle. All four corners are the same. The jars, turntable, bearing and base all rest on the four cell buttons, and nothing else touches the base.</p>
+  <div class="corner">
+   <svg viewBox="0 82 520 236" role="img" aria-labelledby="cornerT">
+    <title id="cornerT">Side view: base board on top, screwed into a leg block, the leg resting on the load cell's button, the cell sitting on a foot block over a hole, the foot in the tray</title>
+    <rect class="trayS" x="20" y="300" width="480" height="6"/>
+    <rect class="trayS" x="20" y="270" width="6" height="36"/>
+    <path class="wood" d="M150 240 H210 V250 H250 V240 H310 V300 H150 Z"/>
+    <rect class="cell" x="203" y="228" width="54" height="12"/>
+    <rect class="cell" x="221" y="223" width="18" height="5"/>
+    <rect class="metal" x="207" y="230" width="4" height="34"/><rect class="metal" x="204" y="227" width="10" height="3"/>
+    <rect class="metal" x="249" y="230" width="4" height="34"/><rect class="metal" x="246" y="227" width="10" height="3"/>
+    <path class="wire" d="M203 234 C180 234 170 226 120 226"/>
+    <path class="wood" d="M150 168 H310 V223 H239 V219 H221 V223 H150 Z"/>
+    <rect class="ply" x="20" y="138" width="290" height="30"/>
+    <rect class="metal" x="198" y="128" width="4" height="78"/><rect class="metal" x="192" y="126" width="16" height="4"/>
+    <rect class="metal" x="258" y="128" width="4" height="78"/><rect class="metal" x="252" y="126" width="16" height="4"/>
+    <g class="call">
+     <circle cx="80" cy="153" r="13"/><text x="80" y="158">A</text>
+     <circle cx="230" cy="105" r="13"/><text x="230" y="110">B</text><path d="M217 110 L205 124 M243 110 L255 124"/>
+     <circle cx="350" cy="195" r="13"/><text x="350" y="200">C</text><path d="M337 195 H312"/>
+     <circle cx="350" cy="225" r="13"/><text x="350" y="230">D</text><path d="M337 225 L242 221"/>
+     <circle cx="390" cy="255" r="13"/><text x="390" y="260">E</text><path d="M377 252 L259 236"/>
+     <circle cx="350" cy="285" r="13"/><text x="350" y="290">G</text><path d="M337 285 H312"/>
+     <circle cx="130" cy="275" r="13"/><text x="130" y="280">F</text><path d="M143 270 L228 248"/>
+     <circle cx="100" cy="226" r="13"/><text x="100" y="231">W</text>
+     <circle cx="470" cy="290" r="13"/><text x="470" y="295">H</text>
+    </g>
+    <text class="dim" x="20" y="188">Base keeps going</text><text class="dim" x="20" y="204">toward the middle</text>
+   </svg>
+   <ol class="callouts">
+    <li><b>A</b><span><strong>Base board (#1).</strong> 3/4 in plywood. The four cell buttons are the only things that touch it.</span></li>
+    <li><b>B</b><span><strong>2 wood screws per leg</strong>, #8 x 1-1/2 in, driven down through the base into the leg, plus wood glue. Drill 1/8 in pilot holes first and countersink them so the heads sit flush.</span></li>
+    <li><b>C</b><span><strong>Leg block (#2 to #5).</strong> A 3-1/2 in piece of 2x4 laid flat, flush with the corner.</span></li>
+    <li><b>D</b><span><strong>Dimple in the bottom of the leg.</strong> A 1/4 in drill bit, about 1/16 in deep. The cell's center button sits in it, so the base can't slide off.</span></li>
+    <li><b>E</b><span><strong>Load cell (#6 to #9).</strong> Button up, rim resting on the foot. Held with 2 small pan-head screws through the holes in its rim (about #4 x 1/2 in, sized to fit the holes), or a dab of hot glue on the rim. Never glue or screw the middle.</span></li>
+    <li><b>F</b><span><strong>Hole in the top of the foot.</strong> 1 in wide, 1/4 in deep, right under the cell. The middle of the cell bends down into it when weight is on it. That bend is what the cell measures, so with no hole it reads wrong.</span></li>
+    <li><b>G</b><span><strong>Foot block (#10 to #13).</strong> Another 3-1/2 in piece of 2x4, sitting loose in the tray.</span></li>
+    <li><b>W</b><span><strong>The cell's 3 wires (#49).</strong> Soldered to the cells next to it and to the HX711 board, zip-tied under the base with some slack.</span></li>
+    <li><b>H</b><span><strong>Tray (#47).</strong> The baking sheet everything stands in.</span></li>
+   </ol>
+  </div>
+  <h3 class="cuT" id="centerSec">2. The center: motor, bearing, turntable and coupler</h3>
+  <p class="cuP">Side view cut through the middle of the carousel. The bearing holds all the weight. The motor only turns the turntable, through the coupler.</p>
+  <div class="corner">
+   <svg viewBox="0 70 520 240" role="img" aria-labelledby="centerT">
+    <title id="centerT">Side view of the center: base with a center hole, motor plate on top of it, motor hanging below, bearing rings on the base, turntable on the bearing, coupler in a pocket on the turntable gripping the motor shaft</title>
+    <rect class="ply" x="20" y="220" width="78" height="30"/><rect class="ply" x="113" y="220" width="97" height="30"/>
+    <rect class="ply" x="310" y="220" width="97" height="30"/><rect class="ply" x="422" y="220" width="78" height="30"/>
+    <path class="wood" d="M20 188 H240 V196 H280 V188 H500 V208 H20 Z"/>
+    <rect class="metal" x="40" y="214" width="70" height="6"/><rect class="metal" x="70" y="208" width="72" height="6"/>
+    <rect class="metal" x="410" y="214" width="70" height="6"/><rect class="metal" x="378" y="208" width="72" height="6"/>
+    <circle class="ball" cx="90" cy="214" r="3"/><circle class="ball" cx="430" cy="214" r="3"/>
+    <rect class="metal" x="50" y="211" width="3" height="22"/><rect class="metal" x="46" y="209" width="11" height="3"/>
+    <rect class="metal" x="467" y="211" width="3" height="22"/><rect class="metal" x="463" y="209" width="11" height="3"/>
+    <rect class="metal" x="104" y="197" width="3" height="16"/><rect class="metal" x="100" y="213" width="11" height="3"/>
+    <rect class="metal" x="413" y="197" width="3" height="16"/><rect class="metal" x="409" y="213" width="11" height="3"/>
+    <rect class="wood" x="400" y="180" width="8" height="8"/><rect class="wood" x="482" y="180" width="8" height="8"/>
+    <path class="jar" d="M408 188 V120 Q408 110 418 110 H472 Q482 110 482 120 V188"/>
+    <path class="wood" d="M190 210 H245 V220 H190 Z M275 210 H330 V220 H275 Z"/>
+    <rect class="motorB" x="227" y="220" width="66" height="66"/>
+    <rect class="metal" x="243" y="215" width="34" height="5"/>
+    <rect class="metal" x="257" y="168" width="6" height="47"/>
+    <rect class="metal" x="200" y="203" width="3" height="30"/><rect class="metal" x="196" y="201" width="11" height="3"/>
+    <rect class="metal" x="317" y="203" width="3" height="30"/><rect class="metal" x="313" y="201" width="11" height="3"/>
+    <rect class="metal" x="231" y="205" width="3" height="21"/><rect class="metal" x="227" y="203" width="11" height="3"/>
+    <rect class="metal" x="286" y="205" width="3" height="21"/><rect class="metal" x="282" y="203" width="11" height="3"/>
+    <rect class="coup" x="242" y="188" width="36" height="8"/><rect class="coup" x="249" y="164" width="22" height="24"/>
+    <rect class="metal" x="271" y="172" width="7" height="6"/>
+    <rect class="metal" x="244" y="184" width="3" height="10"/><rect class="metal" x="273" y="184" width="3" height="10"/>
+    <path class="wire" d="M293 270 C330 270 340 290 380 292"/>
+    <g class="call">
+     <circle cx="160" cy="150" r="13"/><text x="160" y="155">A</text><path d="M160 163 V187"/>
+     <circle cx="205" cy="150" r="13"/><text x="205" y="155">B</text><path d="M216 157 L248 172"/>
+     <circle cx="330" cy="150" r="13"/><text x="330" y="155">C</text><path d="M317 154 L280 174"/>
+     <circle cx="160" cy="275" r="13"/><text x="160" y="280">D</text><path d="M171 268 L200 218"/>
+     <circle cx="205" cy="294" r="13"/><text x="205" y="299">E</text><path d="M217 288 L228 282"/>
+     <circle cx="75" cy="275" r="13"/><text x="75" y="280">F</text><path d="M75 262 L75 222"/>
+     <circle cx="125" cy="275" r="13"/><text x="125" y="280">G</text><path d="M120 262 L106 238"/>
+     <circle cx="30" cy="160" r="13"/><text x="30" y="165">H</text><path d="M30 173 V218"/>
+     <circle cx="445" cy="90" r="13"/><text x="445" y="95">J</text>
+     <circle cx="370" cy="250" r="13"/><text x="370" y="255">K</text><path d="M360 259 L336 277"/>
+    </g>
+    <text class="dim" x="390" y="290">to the motor driver</text>
+   </svg>
+   <ol class="callouts">
+    <li><b>A</b><span><strong>Turntable (#17).</strong> 1/2 in plywood. A 1/4 in hole in the center for the shaft, and a 1 in wide pocket on top, about 3/16 in deep and never more than 1/4 in, for the coupler.</span></li>
+    <li><b>B</b><span><strong>Coupler (#18).</strong> Its flat flange sits in the pocket, held with four #4 x 3/8 in screws. The round part sticks up.</span></li>
+    <li><b>C</b><span><strong>Set screw.</strong> Tighten it with the small hex key onto the flat side of the motor shaft. This is what makes the turntable turn with the motor.</span></li>
+    <li><b>D</b><span><strong>Motor plate (#14).</strong> 1/4 in scrap on top of the base, held with four #6 x 3/4 in wood screws. Leave them loose until the shaft spins freely in the turntable's hole, then tighten.</span></li>
+    <li><b>E</b><span><strong>Motor (#15).</strong> Hangs under the plate, through the base's 2-1/2 in hole. Four M3 x 8 mm screws go down through the plate into the motor's face.</span></li>
+    <li><b>F</b><span><strong>Bearing (#16).</strong> Two metal rings with balls between. The bottom ring: four #6 x 1/2 in screws down into the base. The top ring: four #6 x 3/8 in screws up into the turntable.</span></li>
+    <li><b>G</b><span><strong>Access hole.</strong> One 3/8 in hole through the base. Turn the turntable until a top-ring hole lines up over it, then drive that screw up from below. Repeat for all four.</span></li>
+    <li><b>H</b><span><strong>Base (#1).</strong> 3/4 in plywood with the 2-1/2 in hole in the center.</span></li>
+    <li><b>J</b><span><strong>Jar ring (#19) and a jar.</strong> Strips glued on top of the turntable keep each jar in place.</span></li>
+    <li><b>K</b><span><strong>Motor cable (#48).</strong> Plugs into the motor and runs under the base to the box.</span></li>
+   </ol>
+  </div>
+  <p class="check"><strong>Check before you cut the turntable:</strong> set the motor in its plate with the bearing on the base and measure. The shaft has to stick up at least 1/2 in above where the turntable's top will be, or the set screw (C) may not reach it. I couldn't confirm your motor's shaft length, so measure it when it arrives.</p>
+
+  <h3 class="cuT" id="switchSec">3. The home switch</h3>
+  <p class="cuP">Side view at the edge of the carousel, where jar 1 stops under the tube. The switch tells the board where jar 1 is when it starts up.</p>
+  <div class="corner">
+   <svg viewBox="0 20 520 210" role="img" aria-labelledby="switchT">
+    <title id="switchT">Side view: switch screwed to the base under the turntable edge, a screw sticking down from the turntable presses the switch lever as it turns past</title>
+    <rect class="ply" x="20" y="180" width="480" height="30"/>
+    <rect class="wood" x="20" y="60" width="460" height="20"/>
+        <path class="jar" d="M340 60 V36 Q340 30 346 30 H414 Q420 30 420 36 V60"/>
+    <rect class="swB" x="300" y="150" width="56" height="30"/>
+    <path class="lever" d="M306 150 L372 132"/><circle class="roller" cx="374" cy="131" r="6"/>
+    <rect class="metal" x="309" y="165" width="5" height="22"/><rect class="metal" x="342" y="165" width="5" height="22"/>
+    <rect class="metal" x="372" y="80" width="5" height="34"/><rect class="metal" x="366" y="112" width="17" height="6"/>
+    <rect class="metal" x="292" y="158" width="8" height="4"/><rect class="metal" x="292" y="168" width="8" height="4"/>
+    <path class="wire" d="M292 160 C270 160 268 172 236 172"/><path class="wire2" d="M292 170 C276 170 270 177 236 177"/>
+    <path class="arr2" d="M250 45 H330"/><path class="arr2" d="M322 40 L332 45 L322 50"/>
+    <g class="call">
+     <circle cx="200" cy="40" r="13"/><text x="200" y="45">A</text><path d="M200 53 V60"/>
+     <circle cx="440" cy="112" r="13"/><text x="440" y="117">B</text><path d="M427 114 H384"/>
+     <circle cx="440" cy="150" r="13"/><text x="440" y="155">C</text><path d="M427 148 L381 133"/>
+     <circle cx="270" cy="125" r="13"/><text x="270" y="130">D</text><path d="M280 134 L304 152"/>
+     <circle cx="205" cy="160" r="13"/><text x="205" y="165">E</text><path d="M217 166 L236 173"/>
+     <circle cx="470" cy="196" r="13"/><text x="470" y="201">F</text>
+    </g>
+    <text class="dim" x="240" y="36">turns this way</text>
+    <text class="dim" x="364" y="50">jar 1</text>
+   </svg>
+   <ol class="callouts">
+    <li><b>A</b><span><strong>Turntable (#17).</strong> Jar 1 sits right above the switch screw.</span></li>
+    <li><b>B</b><span><strong>Switch screw (#29).</strong> A #8 x 3/4 in wood screw driven into the underside of the turntable, with about 3/8 in left sticking down. It turns with the turntable.</span></li>
+    <li><b>C</b><span><strong>Lever with a small roller.</strong> The screw head pushes it down as it passes, and the switch clicks.</span></li>
+    <li><b>D</b><span><strong>Home switch (#28).</strong> Two small screws through its holes into the base (about #2 x 1/2 in), or hot glue. Lever pointing the way the turntable turns, so the screw rolls over it instead of catching it.</span></li>
+    <li><b>E</b><span><strong>Switch wires (#50).</strong> Solder one wire to the tab marked C and one to the tab marked NO (the drawing shows them coming out the side; on yours they may point down). Leave the tab marked NC empty. Both run under the base to the box.</span></li>
+    <li><b>F</b><span><strong>Base (#1).</strong></span></li>
+   </ol>
+  </div>
+  <p class="check"><strong>To adjust:</strong> turn the turntable slowly by hand. If the switch doesn't click, back the screw out a little. If the screw jams against the lever, turn it in a little.</p>
+
+  <h3 class="cuT" id="spoutSec">4. The spout stand, funnel and tube</h3>
+  <p class="cuP">Side view. The stand is a separate piece on the table, so the still and the stand never add weight to the scale.</p>
+  <div class="corner">
+   <svg viewBox="0 0 520 362" role="img" aria-labelledby="spoutT">
+    <title id="spoutT">Side view: spout foot clamped to the table outside the tray, upright screwed to the foot, arm screwed on top reaching over the jar, funnel in a hole in the arm, tube running down to just above the jar</title>
+    <rect class="table" x="0" y="330" width="490" height="14"/>
+    <path class="trayS" d="M20 300 H26 V324 H324 V300 H330 V330 H20 Z"/>
+    <rect class="wood" x="40" y="290" width="40" height="34"/><rect class="cell" x="46" y="284" width="28" height="6"/><rect class="wood" x="40" y="264" width="40" height="20"/><rect class="ply" x="20" y="240" width="300" height="24"/>
+    <rect class="wood" x="20" y="222" width="300" height="12"/><rect class="metal" x="20" y="234" width="300" height="6" opacity=".6"/>
+    <path class="jar" d="M215 222 V150 Q215 142 223 142 H277 Q285 142 285 150 V222"/>
+    <rect class="wood" x="350" y="316" width="150" height="14"/>
+    <rect class="wood" x="350" y="74" width="14" height="242"/>
+    <rect class="wood" x="225" y="60" width="139" height="14"/>
+    <path class="funnelS" d="M222 20 H278 L254 52 V80 H246 V52 Z"/>
+    <rect class="wood" x="262" y="74" width="8" height="34"/>
+    <path class="tubeS" d="M250 80 C250 92 266 96 266 104 C266 114 250 118 250 128"/>
+    <path class="zip" d="M260 98 H274"/>
+    <rect class="metal" x="355" y="300" width="3" height="30"/><rect class="metal" x="351" y="328" width="11" height="3"/>
+    <rect class="metal" x="355" y="60" width="3" height="30"/><rect class="metal" x="351" y="57" width="11" height="3"/>
+    <rect class="metal" x="265" y="56" width="3" height="20"/><rect class="metal" x="261" y="54" width="11" height="3"/>
+    <path class="clamp" d="M466 312 H502 V356 H478 M480 356 V345"/>
+    <circle class="drop" cx="250" cy="8" r="4"/>
+    <path class="arr2" d="M332 280 H348 M332 276 V284 M348 276 V284"/>
+    <g class="call">
+     <circle cx="430" cy="290" r="13"/><text x="430" y="295">A</text><path d="M430 303 V316"/>
+     <circle cx="400" cy="180" r="13"/><text x="400" y="185">B</text><path d="M387 180 H364"/>
+     <circle cx="330" cy="36" r="13"/><text x="330" y="41">C</text><path d="M330 49 V60"/>
+     <circle cx="180" cy="30" r="13"/><text x="180" y="35">D</text><path d="M193 32 L224 32"/>
+     <circle cx="180" cy="110" r="13"/><text x="180" y="115">E</text><path d="M193 112 L248 120"/>
+     <circle cx="310" cy="100" r="13"/><text x="310" y="105">F</text><path d="M297 100 H272"/>
+     <circle cx="340" cy="252" r="13"/><text x="340" y="257">G</text>
+     <circle cx="500" cy="280" r="13"/><text x="500" y="285">H</text><path d="M496 293 L490 310"/>
+     <circle cx="140" cy="180" r="13"/><text x="140" y="185">J</text><path d="M153 180 H214"/>
+    </g>
+    <text class="dim" x="262" y="12">still's drip</text>
+   </svg>
+   <ol class="callouts">
+    <li><b>A</b><span><strong>Spout foot (#30).</strong> 4 x 10 in, 3/4 in plywood, flat on the table just outside the tray.</span></li>
+    <li><b>B</b><span><strong>Upright (#31).</strong> 3 x 15 in, standing on end. Two #8 x 1-1/2 in wood screws up through the foot into its bottom end. Drill 1/8 in pilot holes first so the end doesn't split.</span></li>
+    <li><b>C</b><span><strong>Arm (#32).</strong> 3 x 7-3/4 in, laid across the top of the upright and reaching over jar 1. Two #8 x 1-1/2 in wood screws down into the upright.</span></li>
+    <li><b>D</b><span><strong>Funnel (#33).</strong> Its stem drops through a hole near the end of the arm, right under the still's drip. Not glued, so it lifts out to clean.</span></li>
+    <li><b>E</b><span><strong>Tube (#34).</strong> Pushed over the funnel stem. It has to slope down the whole way and stop about 1 in above the jar, never touching it.</span></li>
+    <li><b>F</b><span><strong>Holder strip (#35).</strong> About 1 x 4 in, one #6 x 3/4 in screw into the underside of the arm. A zip tie holds the tube to it.</span></li>
+    <li><b>G</b><span><strong>The gap.</strong> Keep at least 1/2 in between the stand and the tray, base and turntable. If the stand touches any of them, the scale reads wrong.</span></li>
+    <li><b>H</b><span><strong>Clamp.</strong> A small clamp holds the foot to the table edge, or set something heavy on it, so a bump can't tip the funnel.</span></li>
+    <li><b>J</b><span><strong>Jar 1 on the turntable</strong>, for reference.</span></li>
+   </ol>
+  </div>
+
+  <h3 class="cuT" id="wiringSec">5. The load cell wiring</h3>
+  <p class="cuP">Seen from above, front at the bottom. Each cell has 3 thin wires. Neighbors are joined black to black and white to white, and the 4 red wires go to the HX711 board.</p>
+  <div class="corner">
+   <svg viewBox="0 0 520 330" role="img" aria-labelledby="wireT">
+    <title id="wireT">Top view wiring: front left and front right cells joined black to black, back left and back right joined black to black, left pair and right pair joined white to white, each red wire to E plus, E minus, A plus or A minus on the HX711 board</title>
+    <rect class="baseO" x="40" y="30" width="260" height="260" rx="4"/>
+    <path class="wBlk" d="M80 270 H260"/><path class="wBlk" d="M80 50 H260"/>
+    <path class="wWhtO" d="M60 70 V250"/><path class="wWht" d="M60 70 V250"/>
+    <path class="wWhtO" d="M280 70 V250"/><path class="wWht" d="M280 70 V250"/>
+    <path class="wRed" d="M70 260 C140 230 300 230 392 124"/>
+    <path class="wRed" d="M270 260 C320 250 340 190 392 184"/>
+    <path class="wRed" d="M270 60 C320 70 350 150 392 144"/>
+    <path class="wRed" d="M70 60 C150 90 330 160 392 164"/>
+    <rect class="cellT" x="52" y="252" width="36" height="36"/><rect class="cellT" x="252" y="252" width="36" height="36"/>
+    <rect class="cellT" x="252" y="32" width="36" height="36"/><rect class="cellT" x="52" y="32" width="36" height="36"/>
+    <circle class="joint" cx="170" cy="270" r="5"/><circle class="joint" cx="170" cy="50" r="5"/>
+    <circle class="joint" cx="60" cy="160" r="5"/><circle class="joint" cx="280" cy="160" r="5"/>
+    <rect class="hx" x="392" y="104" width="100" height="100" rx="4"/>
+    <text class="pin" x="400" y="128">E+</text><text class="pin" x="400" y="148">E-</text><text class="pin" x="400" y="168">A-</text><text class="pin" x="400" y="188">A+</text>
+    <text class="dim" x="404" y="226">HX711 (#45)</text><text class="dim" x="404" y="242">in the box</text>
+    <text class="lab" x="70" y="314">#6 front left</text><text class="lab" x="220" y="314">#7 front right</text>
+    <text class="lab" x="230" y="22">#8 back right</text><text class="lab" x="40" y="22">#9 back left</text>
+    <text class="dim" x="122" y="262">black to black</text><text class="dim" x="122" y="68">black to black</text>
+    <text class="dim" x="66" y="130">white</text><text class="dim" x="234" y="175">white</text>
+   </svg>
+   <ol class="callouts">
+    <li><b>1</b><span><strong>Find each wire first.</strong> Colors vary by seller. Set a multimeter to ohms and measure each pair of a cell's 3 wires. The middle wire (usually red) reads about the same to both others. The other two read about double that to each other: those are black and white.</span></li>
+    <li><b>2</b><span><strong>Black to black:</strong> front left (#6) to front right (#7), and back right (#8) to back left (#9).</span></li>
+    <li><b>3</b><span><strong>White to white:</strong> front left (#6) to back left (#9), and front right (#7) to back right (#8).</span></li>
+    <li><b>4</b><span><strong>Each join:</strong> strip about 1/4 in, slide on a piece of heat shrink, twist the two ends together, solder, then slide the heat shrink over and warm it. Add a short piece of wire if two cells don't reach.</span></li>
+    <li><b>5</b><span><strong>Red wires to the HX711:</strong> front left to E+, back right to E-, front right to A+, back left to A-. Use longer wire to reach the box, soldered and heat shrunk the same way.</span></li>
+    <li><b>6</b><span><strong>Test:</strong> if the weight goes down when you add a jar, swap the A+ and A- wires.</span></li>
+    <li><b>7</b><span><strong>Tidy:</strong> zip-tie the wires under the base and leave a loose loop before the box, so they never pull on the base.</span></li>
+   </ol>
+  </div>
+</section>
+<footer class="wrap" id="foottext">Your notes save on this device, in this browser.</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+// ---------- Parts data (from the blueprint) ----------
+const PARTS=[
+ {id:'nano',name:'ELEGOO Nano V3, 3-pack',role:'The brain, an Arduino Nano copy. It reads the scale and tells the motor when to turn. The extra two boards are spares.',qty:'1 pack of 3 (uses 1)',cost:16,est:true,url:'https://www.amazon.com/ELEGOO-Arduino-ATmega328P-Without-Compatible/dp/B0713XK923',where:'Inside the electronics box.'},
+ {id:'driver',name:'HiLetgo A4988 drivers, 5-pack',role:'The motor driver. It lets the little Nano push enough power to turn the stepper motor in exact steps.',qty:'1 pack of 5 (uses 1)',cost:10,est:true,url:'https://www.amazon.com/clp/B07BND65C8',where:'Inside the electronics box, on the breadboard.'},
+ {id:'motor',name:'STEPPERONLINE Nema 17 motor',role:'Turns the turntable exactly one jar (45 degrees) at a time. It hangs down through a hole in the center of the base.',qty:'1',cost:14,est:true,url:'https://www.amazon.com/clp/B0B38GX54H',where:'Under the center of the turntable, hanging through the base.'},
+ {id:'loadcell',name:'Geekstory 50 kg load cells (4) + HX711',role:'The scale. One small load cell sits under each corner of the base, so the whole carousel stands on them. The HX711 board in the box adds all four together and turns that into a weight.',qty:'1 kit (4 cells + 1 board)',cost:11,est:true,url:'https://www.amazon.com/Half-bridge-Weighting-Sensor-Amplifier-Geekstory/dp/B079FTXR7Y',where:'Under the four corners of the base, board in the box.'},
+ {id:'psu',name:'12V 2A power supply with screw-terminal plug',role:'Powers the motor and the Nano from a wall outlet.',qty:'1',cost:10,est:true,url:'https://www.amazon.com/Adapter-Convert-Transformer-2-1x5-5mm-Connector/dp/B07VBR327W',where:'Plugged in near the electronics box.'},
+ {id:'coupler',name:'5mm rigid flange couplings, 4-pack',role:'Locks the motor shaft to the turntable so they turn together.',qty:'1 pack of 4 (uses 1)',cost:8,est:true,url:'https://www.amazon.com/Coupling-Support-Hardness-Fittings-Connector/dp/B07L1FMBBC',where:'In a pocket at the center of the turntable.'},
+ {id:'kit',name:'ELEGOO electronics fun kit',role:'Breadboard, jumper wires, the start button, a 100uF capacitor and the buzzer that beeps and alarms.',qty:'1 kit',cost:13,est:true,url:'https://www.amazon.com/EL-CK-002-Electronic-Breadboard-Capacitor-Potentiometer/dp/B01ERP6WL4',where:'In and on top of the electronics box.'},
+ {id:'switch',name:'Lever micro switch',role:'The home switch. A screw under the turntable presses it only when jar 1 is under the spout, so the board knows where it is.',qty:'1 (any from the linked list)',cost:7,est:true,url:'https://www.amazon.com/micro-switch-roller-lever/s?k=micro+switch+with+roller+lever',where:'On the base, under the turntable edge.'},
+ {id:'bearing',name:'Shepherd 12 in lazy susan bearing',role:'Carries the weight of the turntable and jars while it spins, so the motor only has to turn it, not hold it up.',qty:'1',cost:19.99,est:false,url:'https://www.acehardware.com/p/50765',where:'Between the base and the turntable.'},
+ {id:'ply12',name:'2 x 4 ft sheet of 1/2 in plywood',role:'Cut into the 18 in round turntable. Use the leftover for the thin rings around each jar spot.',qty:'1 sheet',cost:20,est:true,url:'',where:'The turntable.'},
+ {id:'ply34',name:'2 x 2 ft sheet of 3/4 in plywood',role:'Cut into the 20 x 20 in base, plus the spout\'s foot board, upright and arm.',qty:'1 sheet',cost:15,est:true,url:'',where:'The base and the spout stand.'},
+ {id:'jars',name:'Mason jars, pint or quart',role:'Collect the liquid, one at a time. Pints leave more room under the 20 kg scale limit.',qty:'8',cost:null,url:'',where:'Around the turntable, jar 1 starts under the spout.'},
+ {id:'funnel',name:'Small stainless funnel',role:'Sits on top of the spout arm right under the still\'s drip and catches it, so nothing has to be hooked to the still itself.',qty:'1',cost:null,url:'',where:'On top of the spout arm, under the drip.'},
+ {id:'tubing',name:'Food-safe silicone tubing, short piece',role:'Runs from the bottom of the funnel down to a spot held about 1 in over the jar. It has to slope downhill the whole way so nothing pools in it, and it must not touch the jar or turntable.',qty:'About 1 ft, to fit the funnel stem',cost:null,url:'',where:'From the funnel down to the jar under the spout.'},
+ {id:'ebox',name:'Small plastic container',role:'The electronics box. Keep it higher than the jars and a few feet away, because still vapor is flammable and settles low.',qty:'1',cost:null,url:'',where:'Up on a stand, away from the jars.'},
+ {id:'tray',name:'Rimmed baking sheet',role:'The whole carousel sits in it so a spill or an overflow stays off the table.',qty:'1',cost:null,url:'',where:'Under everything.'},
+ {id:'scrap',name:'Scrap wood: 2x4 offcut and small scraps',role:'About 30 in of 2x4 cut into 8 square blocks: 4 legs under the base corners and 4 feet the load cells sit in. Plus a 4 x 4 in motor plate from 1/4 in scrap and a small strip that holds the tube over the jar.',qty:'About 30 in of 2x4, two small scraps',cost:null,url:'',where:'Base corners, base center, under the spout arm, and under the box.'},
+ {id:'hardware',name:'Screws and zip ties',role:'Wood screws: 12 of #8 x 1-1/2 in (legs and spout stand), 6 of #6 x 3/4 in (motor plate, tube strip), 4 of #6 x 1/2 in and 4 of #6 x 3/8 in (bearing), 4 of #4 x 3/8 in (coupler), one #8 x 3/4 in (switch screw). Plus four M3 x 8 mm motor screws, 8 small screws (about #4 x 1/2 in) or hot glue for the load cells, 2 tiny screws for the switch, wood glue, heat shrink tubing, zip ties, and a small clamp for the spout foot.',qty:'A handful',cost:null,url:'',where:'All over. One small screw under the turntable edge presses the home switch.'}
+];
+const byId=Object.fromEntries(PARTS.map(p=>[p.id,p]));
+const money=n=>'$'+(Number.isInteger(n)?n:n.toFixed(2));
+const buy=PARTS.filter(p=>p.cost!=null), have=PARTS.filter(p=>p.cost==null);
+const total=Math.round(buy.reduce((s,p)=>s+p.cost,0)*100)/100;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+
+// ---------- State ----------
+let sel='motor', selItem=null, notes={}, mode='local', ready=false;
+const saving={}, dirty={}, timers={};
+
+// ---------- Table ----------
+const row=p=>`<tr data-id="${p.id}" tabindex="0"><td><strong>${esc(p.name)}</strong><span class="dot" data-dot="${p.id}" hidden></span></td><td>${esc(p.role)}</td><td>${esc(p.qty)}</td><td class="num">${p.cost==null?'You have it':money(p.cost)+(p.est?' <span class="est">est.</span>':' <span class="ok">checked</span>')}</td></tr>`;
+$('rows').innerHTML=buy.map(row).join('')+`<tr class="group"><td colspan="4">Things you probably have already (not counted in the total)</td></tr>`+have.map(row).join('');
+$('foot').textContent=money(total);
+$('grand').textContent=money(total);
+for(const tr of document.querySelectorAll('#rows tr[data-id]')){
+ const go=()=>{select(tr.dataset.id,true);$('view').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})};
+ tr.addEventListener('click',go);
+ tr.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
+}
+
+// ---------- Detail panel ----------
+function showDetail(){
+ const p=byId[sel];
+ const I=selItem&&typeof ITEMS!=='undefined'?ITEMS[IDX[selItem]]:null;
+ $('dName').textContent=I?`#${IDX[selItem]+1} ${I.name}`:p.name;
+ $('dPart').hidden=!I;$('dPart').textContent=I?'Comes from: '+p.name:'';
+ $('dConn').hidden=!I;$('dConnT').textContent=I?connText(I):'';
+ {const h=I?howOf(I):'';$('dHow').hidden=!h;$('dHowT').textContent=h}
+ {const pk=$('pick');if(pk)pk.value=selItem||''}
+ $('notesL').textContent=I?'Your notes on '+p.name:'Your notes on this part';
+ for(const tr of document.querySelectorAll('#itemRows tr[data-item]'))tr.classList.toggle('sel',tr.dataset.item===selItem);
+ $('dRole').textContent=p.role;
+ $('dQty').textContent=p.qty;
+ $('dCost').textContent=p.cost==null?'Not counted':money(p.cost);
+ const e=$('dEst');
+ if(p.cost==null){e.className='small';e.textContent='you likely have it'}
+ else if(p.est){e.className='est';e.textContent='estimate'}
+ else{e.className='ok';e.textContent='checked at Ace'}
+ $('dWhere').textContent='Where it goes: '+p.where;
+ const l=$('dLink');l.textContent='';
+ if(p.url){const a=document.createElement('a');a.href=p.url;a.target='_blank';a.rel='noopener';a.textContent=p.id==='bearing'?'See it at Ace Hardware':(p.id==='switch'?'See the switch options':'See the listing');l.append(a)}
+ else if(p.cost!=null){l.textContent='Any home store carries it.'}
+ const t=$('notes');
+ if(document.activeElement!==t||t.dataset.id!==sel){t.value=notes[sel]||'';t.dataset.id=sel}
+ $('saved').textContent=statusFor(sel);
+ for(const tr of document.querySelectorAll('#rows tr[data-id]'))tr.classList.toggle('sel',tr.dataset.id===sel);
+}
+function dots(){for(const d of document.querySelectorAll('[data-dot]'))d.hidden=!(notes[d.dataset.dot]||'').trim()}
+const stat={};
+function statusFor(id){return ready?(stat[id]||''):''}
+
+// ---------- Notes storage ----------
+const LS='jarCarouselNotes';
+function lsLoad(){try{return JSON.parse(localStorage.getItem(LS)||'{}')||{}}catch(e){return {}}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify(notes));return true}catch(e){return false}}
+function enableNotes(msg){ready=true;const t=$('notes');t.readOnly=false;t.placeholder='Write anything: where you bought it, the real price, what fit, what to fix.';if(msg)$('foottext').textContent=msg;showDetail();dots()}
+function useLocal(){
+ if(ready)return;mode='local';notes=lsLoad();
+ enableNotes('Your notes save on this device, in this browser. They stay private to you and don\'t show up on other phones or computers.');
+}
+async function writeNote(id){
+ if(saving[id]){dirty[id]=true;return}
+ saving[id]=true;dirty[id]=false;
+ const text=notes[id]||'';
+ setStat(id,'Saving…');
+ try{
+  if(!lsSave())throw {code:'local'};
+  setStat(id,'Saved');
+ }catch(e){
+  setStat(id,'Not saved. This browser may be blocking saved data (private browsing).');
+ }
+ saving[id]=false;
+ if(dirty[id])writeNote(id);
+}
+function setStat(id,s){stat[id]=s;if(id===sel)$('saved').textContent=s}
+$('notes').addEventListener('input',e=>{
+ if(!ready)return;
+ const id=e.target.dataset.id;notes[id]=e.target.value;dots();
+ setStat(id,'Typing…');
+ clearTimeout(timers[id]);timers[id]=setTimeout(()=>writeNote(id),700);
+});
+$('notes').addEventListener('blur',e=>{const id=e.target.dataset.id;if(timers[id]&&stat[id]==='Typing…'){clearTimeout(timers[id]);writeNote(id)}});
+
+useLocal();
+
+// ---------- 3D ----------
+const view=$('view'), tip=$('tip'), statusEl=$('status');
+let renderer,scene,camera,controls,ray,mouse,parts3d={},items3d={},pickables=[],pieces={},floaters=[],cables=[],turn,jars=[],stream,drip,dripT=0,floatT=0,floatGoal=0,floatE=0,clock=0;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ACC=0xf2b705;
+
+// ---------- Numbered pieces ----------
+// Every physical piece gets a number. {key} in the text becomes that piece's number.
+const CORN={FL:'front left',FR:'front right',BR:'back right',BL:'back left'};
+const BLK={FL:'FR',FR:'FL',BR:'BL',BL:'BR'}, WHT={FL:'BL',FR:'BR',BR:'FR',BL:'FL'};
+const RED={FL:'E+',BR:'E-',FR:'A+',BL:'A-'};
+const ITEMS=[
+ {k:'base',name:'Base board',part:'ply34',conn:'20 x 20 in, 3/4 in plywood, with a 2-1/2 in hole in the center. Stands on the four leg blocks {legFL}, {legFR}, {legBR} and {legBL}, each glued and held with 2 wood screws driven down through the base. On top it holds {motorPlate} (4 wood screws), the bottom ring of {bearing} (4 wood screws) and {switch} (2 small screws). {motor} hangs through the center hole. {motorCable}, {cellWires} and {switchWires} are zip-tied to its underside. Nothing else may touch it, or the scale reads wrong.'},
+ ...['FL','FR','BR','BL'].map(c=>({k:'leg'+c,name:'Leg block, '+CORN[c],part:'scrap',conn:`A 3-1/2 in piece of 2x4 laid flat. Its top is glued to the underside of {base}, flush with the ${CORN[c]} corner, and held with 2 wood screws from above. Its bottom has a shallow dimple in the center (a 1/4 in drill, about 1/16 in deep) that rests on the center button of {cell${c}}. That button is the only thing it touches.`})),
+ ...['FL','FR','BR','BL'].map(c=>({k:'cell'+c,name:'Load cell, '+CORN[c],part:'loadcell',conn:`Rim sits on {foot${c}} over a hole so its middle can flex, held with 2 small screws through the holes in its rim into the foot, or a dab of hot glue on the rim (never the middle). Its center button pushes up into the dimple in {leg${c}}. 3 wires, all soldered, part of {cellWires}: black to the black of {cell${BLK[c]}}, white to the white of {cell${WHT[c]}}, red to ${RED[c]} on {hx711}.`})),
+ ...['FL','FR','BR','BL'].map(c=>({k:'foot'+c,name:'Foot block, '+CORN[c],part:'scrap',conn:`A 3-1/2 in piece of 2x4 laid flat. Sits loose in {tray}. A 1 in wide hole about 1/4 in deep in its center leaves room for the middle of {cell${c}} to flex. {cell${c}} is screwed or glued on top.`})),
+ {k:'motorPlate',name:'Motor plate',part:'scrap',conn:'4 x 4 in scrap, 1/4 in thick, with a 7/8 in center hole and four 1/8 in holes in a 31 mm square. {motor} hangs under it on 4 M3 x 8 mm screws. It is screwed to the top of {base} with 4 wood screws, left loose until the shaft spins freely, then tightened.'},
+ {k:'motor',name:'Stepper motor',part:'motor',conn:'Held under {motorPlate} by 4 M3 x 8 mm screws, body hanging through the hole in {base}. The shaft points up through the middle of {bearing} and the 1/4 in hole in {turntable} into {coupler}, whose set screw grips the flat side of the shaft. Its 4 wires ({motorCable}) plug into {driver}.'},
+ {k:'bearing',name:'Lazy susan bearing',part:'bearing',conn:'Bottom ring: 4 wood screws into {base}, centered around {motorPlate}. Top ring: 4 wood screws driven up into {turntable} through a 3/8 in access hole in {base}, turning the turntable to line up each hole. It carries all the weight of {turntable} and the jars, so {motor} only has to turn it.'},
+ {k:'turntable',name:'Turntable',part:'ply12',conn:'18 in round, 1/2 in plywood. Rides on the top ring of {bearing} (4 screws from below). A 1/4 in center hole lets the shaft of {motor} through, and a 1 in pocket on top holds {coupler}, screwed down with 4 small wood screws. {rings} are glued on top, and the jars sit in them. {switchScrew} is screwed into its underside.'},
+ {k:'coupler',name:'Shaft coupler',part:'coupler',conn:'5 mm rigid flange coupling. Its set screw tightens onto the flat side of the shaft of {motor}. Its flange sits in the pocket on top of {turntable}, held with 4 small wood screws. This is the only link between the motor and the turntable.'},
+ {k:'rings',name:'Jar ring strips',part:'ply12',conn:'Thin wood strips or shallow rings glued to the top of {turntable}, one around each of the 8 jar spots, 6-1/4 in from the center. They keep the jars from sliding when it turns. Nothing is fixed to them.'},
+ ...[1,2,3,4,5,6,7,8].map(n=>({k:'jar'+n,name:'Jar '+n,part:'jars',conn:`Sits loose in its ring ({rings}) on {turntable} at spot ${n}. Not fixed to anything, so you lift it off when it's full. It fills from the end of {tube} when it's at the fill spot.`+(n===1?' Spot 1 is home: {switchScrew} presses {switch} when this jar is under the tube.':'')})),
+ {k:'switch',name:'Home switch',part:'switch',conn:'Lever micro switch, held to the top of {base} with 2 small screws, under the edge of {turntable}. {switchScrew} presses its lever only when jar 1 is at the fill spot. 2 wires ({switchWires}) go from its C and NO tabs to {nano}.'},
+ {k:'switchScrew',name:'Switch screw',part:'hardware',conn:'A small wood screw driven into the underside of {turntable} near its edge, head sticking down. It turns with the turntable and presses the lever of {switch} only when jar 1 is under {tube}. Adjust how far it sticks out until the switch clicks.'},
+ {k:'spoutFoot',name:'Spout foot',part:'ply34',conn:'4 x 10 in, 3/4 in plywood. Sits on the table just outside {tray}, held down with a small clamp. {upright} is screwed to it with 2 wood screws from below. It must not touch {base}, {turntable} or {tray}, so the scale never feels the still.'},
+ {k:'upright',name:'Spout upright',part:'ply34',conn:'3 x 15 in, 3/4 in plywood, standing on end. Bottom: 2 wood screws up through {spoutFoot}. Top: {arm} screwed on with 2 wood screws. Stays clear of {base} and {turntable}.'},
+ {k:'arm',name:'Spout arm',part:'ply34',conn:'3 x 7-3/4 in, 3/4 in plywood. Screwed onto the top of {upright} with 2 wood screws, reaching over the fill spot. A hole near its end holds the stem of {funnel}. {holder} is screwed to its underside. It never touches the jars or {turntable}.'},
+ {k:'funnel',name:'Funnel',part:'funnel',conn:'Sits in a hole drilled through {arm} to fit its stem, right under the still\'s drip. {tube} is pushed over its stem from below. Not glued, so you can lift it out to clean.'},
+ {k:'tube',name:'Tube',part:'tubing',conn:'Food-safe silicone tube pushed over the stem of {funnel}. Runs downhill the whole way, zip-tied to {holder}, and ends about 1 in above the jar at the fill spot. It never touches a jar.'},
+ {k:'holder',name:'Tube holder strip',part:'scrap',conn:'A small scrap strip screwed to the underside of {arm} with 1 wood screw, hanging down. {tube} is zip-tied to it so the end stays over the fill spot.'},
+ {k:'stand',name:'Electronics stand',part:'scrap',conn:'Any block or small shelf, about 10 in tall, off to the side and outside {tray}. {box} sits on it, up high and away from the jars, since still vapor settles low.'},
+ {k:'box',name:'Electronics box',part:'ebox',conn:'Small plastic container sitting on {stand}. Holds {breadboard}, {hx711} and {cap}. Cable holes in its side let in {motorCable}, {cellWires}, {switchWires} and {powerLead}. Closed with {lid}.'},
+ {k:'lid',name:'Box lid',part:'ebox',conn:'The lid of {box}. {button} and {buzzer} fit through holes drilled in it. Their wires go down to {breadboard}, with enough slack to lift the lid.'},
+ {k:'button',name:'Start button',part:'kit',conn:'Push button through a hole in {lid}. 2 jumper wires to {breadboard}, one to a pin of {nano} and one to ground, as the wiring list shows.'},
+ {k:'buzzer',name:'Buzzer',part:'kit',conn:'Sits in a hole in {lid}. 2 jumper wires to {breadboard}, one to a pin of {nano} and one to ground. It beeps when jar 8 starts and sounds the alarm when all jars are full.'},
+ {k:'breadboard',name:'Breadboard',part:'kit',conn:'Stuck to the floor of {box} with its sticky back. {nano}, {driver} and {cap} push into it. Jumper wires run from it to {hx711}, {button}, {buzzer} and {switchWires}. {powerLead} feeds its 12V rail.'},
+ {k:'nano',name:'Arduino Nano',part:'nano',conn:'Pushed into {breadboard}. Jumper wires go to {driver} (STEP and DIR), {hx711} (DT and SCK), {switchWires}, {button} and {buzzer}. Gets power from {psu} through the breadboard, as the wiring list shows. You load the code onto it over USB.'},
+ {k:'driver',name:'Motor driver',part:'driver',conn:'A4988 board pushed into {breadboard}. STEP and DIR come from {nano}. 12V from {powerLead} on its motor power pins, with {cap} across them. Its 4 motor pins connect to {motorCable}.'},
+ {k:'cap',name:'Capacitor',part:'kit',conn:'The 100 uF capacitor from the kit, pushed into {breadboard} across the 12V and ground pins of {driver}, long leg to 12V. It protects the driver from power spikes.'},
+ {k:'hx711',name:'HX711 scale board',part:'loadcell',conn:'Stuck or screwed inside {box}. E+, E-, A+ and A- take the 4 red wires from {cellWires}. VCC, GND, DT and SCK go by jumper wire to {breadboard} and {nano}.'},
+ {k:'psu',name:'12V power supply',part:'psu',conn:'Plugs into the wall and sits on the table. Its screw-terminal plug takes the 2 wires of {powerLead} into {box}.'},
+ {k:'tray',name:'Drip tray',part:'tray',conn:'A rimmed baking sheet on the table. {footFL}, {footFR}, {footBR} and {footBL} sit in it. It catches spills. {spoutFoot} and {stand} stay outside it.'},
+ {k:'motorCable',name:'Motor cable',part:'motor',conn:'The 4-wire cable that comes with {motor}, run from the motor to {driver} on {breadboard}. Zip-tied under {base} with a loose loop between the base and {box}, so it never pulls on the scale.'},
+ {k:'cellWires',name:'Load cell wiring',part:'loadcell',conn:'Joins the four cells into one scale: black to black and white to white between neighbors, all soldered and covered with heat shrink or tape. The 4 red wires run in one bundle to E+, E-, A+ and A- on {hx711}. Zip-tied under {base} with a loose loop to {box}. Wire colors vary by seller, so check with a meter. If the weight goes down when you add a jar, swap A+ and A-.'},
+ {k:'switchWires',name:'Switch wires',part:'kit',conn:'2 wires from the C and NO tabs of {switch} to {breadboard}: one to a pin of {nano}, one to ground. Soldered or pushed on at the switch. Zip-tied under {base} with a loose loop to {box}.'},
+ {k:'powerLead',name:'Power lead',part:'psu',conn:'2 wires from the screw-terminal plug of {psu} into {box}, red to the 12V rail and black to ground on {breadboard}.'}
+];
+const IDX=Object.fromEntries(ITEMS.map((I,i)=>[I.k,i]));
+const ref=k=>{const i=IDX[k];return i==null?k:`#${i+1} ${ITEMS[i].name}`};
+const connText=I=>I.conn.replace(/\{(\w+)\}/g,(m,k)=>ref(k));
+const numOf=k=>IDX[k]+1;
+// Beginner "how to do it" for each piece. Screw sizes are suggestions.
+const HOW={
+ base:'Cut the 20 x 20 in square with a circular saw or jigsaw. Find the center by drawing lines corner to corner. Cut the 2-1/2 in center hole with a hole saw on a drill: drill until the pilot bit pokes through, then finish from the other side so it doesn\'t splinter.',
+ leg:'Cut a 3-1/2 in piece off the 2x4. Spread wood glue on top, set it flush in the corner under {base}, then drill two 1/8 in pilot holes down through the base into it. Countersink them and drive two #8 x 1-1/2 in wood screws. Drill the dimple in the center of its bottom with a 1/4 in bit, only about 1/16 in deep (a piece of tape on the bit marks the depth).',
+ cell:'Set the cell on {foot} with the rim on the wood and the small round button facing up, centered over the hole. Mark the two rim holes, drill tiny pilot holes, and use small pan-head screws that fit the holes (about #4 x 1/2 in). No screws? Use hot glue on the rim only. Leave the 3 thin wires loose for soldering later.',
+ foot:'Cut a 3-1/2 in piece off the 2x4. Drill the 1 in hole in the center of its top with a 1 in spade or Forstner bit, about 1/4 in deep. This hole is what lets the cell bend, so don\'t skip it.',
+ motorPlate:'Cut a 4 x 4 in square of 1/4 in scrap. Drill the 7/8 in center hole, then hold the motor\'s face against it to mark its 4 screw holes and drill them with a 1/8 in bit. Screw the plate onto {base} over the center hole with four #6 x 3/4 in wood screws, loose at first.',
+ motor:'Push the shaft up through {motorPlate} from below and thread in the four M3 x 8 mm screws by hand, then snug them with a small Phillips driver. Don\'t overtighten: the threads are in soft metal. Turn the shaft by hand: it should click softly and turn freely.',
+ bearing:'Center the bearing on {base} around {motorPlate}. Screw the bottom ring down with four #6 x 1/2 in wood screws (if it doesn\'t come with screws). Drill one 3/8 in access hole through the base under the top ring\'s screw holes, so you can reach them from below later.',
+ turntable:'Draw the 18 in circle with a string and pencil pinned at the center, and cut it with a jigsaw just outside the line, then sand to the line. Drill the 1/4 in center hole, then the 1 in pocket on top, only as deep as the coupler\'s flange (about 3/16 in, never more than 1/4 in, or the center gets too thin). From below, screw it to the bearing\'s top ring through the access hole with four #6 x 3/8 in screws, turning it to line up each hole.',
+ coupler:'Slide the coupler onto the motor shaft through the turntable\'s center hole until its flange sits in the pocket. Turn it so the set screw faces the flat side of the shaft and tighten it with the small hex key. Then screw the flange down with four #4 x 3/8 in screws (short, so they can\'t poke through).',
+ rings:'Cut thin strips from the leftover 1/2 in plywood, or trace a jar and cut shallow rings. Mark the 8 jar spots 6-1/4 in from the center, 45 degrees apart. Glue the strips around each spot with wood glue and set something heavy on them for an hour.',
+ jar:'Nothing to attach. Set it in its ring. Lift it out when it\'s full.',
+ switch:'Set the switch on {base} under the turntable edge, lever facing the way the turntable turns. Mark its 2 mounting holes, drill small pilot holes and fix it with two small screws that fit the holes (about #2 x 1/2 in), or hot glue. Solder the 2 wires to the tabs marked C and NO.',
+ switchScrew:'Drive a #8 x 3/4 in wood screw into the underside of {turntable} near its edge, above where jar 1 sits, leaving about 3/8 in sticking out. Turn the turntable by hand: the screw head should click the switch lever as it passes. Turn the screw in or out until it does.',
+ spoutFoot:'Cut a 4 x 10 in piece of 3/4 in plywood. Set it on the table just outside {tray} and hold it down with a small clamp on the table edge or a heavy weight.',
+ upright:'Cut a 3 x 15 in piece of 3/4 in plywood. Stand it on {spoutFoot}, drill two 1/8 in pilot holes up through the foot into its end, and drive two #8 x 1-1/2 in wood screws from below.',
+ arm:'Cut a 3 x 7-3/4 in piece. Lay it across the top of {upright}, drill two 1/8 in pilot holes down into the upright, and drive two #8 x 1-1/2 in wood screws. Drill the funnel hole near the far end, just big enough for the funnel\'s stem.',
+ funnel:'Drop the stem through the hole in {arm}. If it wobbles, wrap a little tape around the stem.',
+ tube:'Push the tube over the funnel stem (warm it in hot water if it\'s tight). Run it down to the holder strip, zip-tie it there, and trim the end so it stops about 1 in above the jar.',
+ holder:'Cut a small strip of scrap, about 1 x 4 in. Screw it to the underside of {arm} with one #6 x 3/4 in wood screw so it hangs down toward the jar.',
+ stand:'Use any sturdy block, box or small shelf about 10 in tall. Put it outside the tray, a few feet from the jars if you can.',
+ box:'Drill one hole in the side per cable, a little bigger than the cable. Put a rubber grommet or tape around each hole so it doesn\'t cut the wires.',
+ lid:'Drill one hole for the button and one for the buzzer, sized to fit each. Leave the wires long enough to open the lid.',
+ button:'Push it through its hole in the lid. Solder or push on 2 jumper wires and plug them into the breadboard as the wiring table shows.',
+ buzzer:'Push it into its hole in the lid. The longer leg is +. Plug its 2 wires into the breadboard as the wiring table shows.',
+ breadboard:'Peel the paper off its back and press it to the floor of the box.',
+ nano:'Press it into the middle of the breadboard so it straddles the center gap, USB end toward a cable hole. Connect it as the wiring table shows.',
+ driver:'Press it into the breadboard across the center gap, as the wiring table shows. Before the motor is plugged in, set its current: look at the tiny resistors next to the chip. If they\'re marked R100, turn the little screw on the board until a multimeter reads about 0.8 V from that screw to GND. If they\'re marked R050, set it to about 0.4 V. Either one is about 1 amp. Too high and the motor runs hot, too low and it skips.',
+ cap:'Check the stripe on its side: that leg is minus and goes to ground. The other, longer leg goes to 12V. Wrong way round it can pop.',
+ hx711:'Solder header pins on if they aren\'t on already. Stick it inside the box with double-sided tape. Screw the 4 red cell wires into, or solder them to, E+, E-, A+ and A-.',
+ psu:'Loosen the 2 screws on its plug, push in the red wire at + and the black at -, then tighten. Don\'t plug it into the wall until all the wiring is checked.',
+ tray:'Set it on the table and put the four foot blocks in it, one under each corner of the base.',
+ motorCable:'Plug the motor\'s cable in, run it down and under the base, and zip-tie it every few inches. Leave a loose loop before it goes up to the box.',
+ cellWires:'Strip about 1/4 in off each wire end, twist the pair together, solder it, and slide heat shrink over it (or wrap it in electrical tape). Check each cell with a multimeter first, since colors vary by seller. Zip-tie the bundle under the base with a loose loop to the box.',
+ switchWires:'Solder the 2 wires to the switch\'s C and NO tabs, run them under the base, zip-tie them every few inches and leave a loose loop before the box.',
+ powerLead:'Use red for + and black for -. Strip about 1/4 in, screw them into the power plug at one end and push them into the breadboard\'s power rails at the other.'
+};
+const howOf=I=>{const c=(/(FL|FR|BR|BL)$/.exec(I.k)||[])[1];const t=HOW[I.k]??HOW[I.k.replace(/(FL|FR|BR|BL)$/,'')]??HOW[I.k.replace(/\d+$/,'')];if(!t)return '';return (c?t.replace(/\{(base|foot|leg|cell)\}/g,(m,w)=>w==='base'?'{base}':'{'+w+c+'}'):t).replace(/\{(\w+)\}/g,(m,k)=>ref(k))};
+// Which close-up drawing shows each piece
+const CLOSE=[[/^(leg|cell(FL|FR|BR|BL)|foot|tray)/,'cornerSec','one corner'],[/^(base|motorPlate|motor$|bearing|turntable|coupler|rings|motorCable)/,'centerSec','the center'],[/^switch/,'switchSec','the home switch'],[/^(spoutFoot|upright|arm|funnel|tube|holder|jar1$)/,'spoutSec','the spout stand'],[/^(cellWires|hx711)/,'wiringSec','the load cell wiring']];
+const closeOf=k=>CLOSE.find(c=>c[0].test(k))||null;
+$('itemRows').innerHTML=ITEMS.map((I,i)=>`<tr data-item="${I.k}" tabindex="0"><td class="num">${i+1}</td><td><strong>${esc(I.name)}</strong></td><td>${esc(connText(I))}</td><td>${esc(howOf(I))}</td><td>${esc(byId[I.part].name)}</td></tr>`).join('');
+$('pick').insertAdjacentHTML('beforeend',ITEMS.map((I,i)=>`<option value="${I.k}">#${i+1} ${esc(I.name)}</option>`).join(''));
+$('pick').addEventListener('change',e=>{const k=e.target.value;if(k)selectItem(k,true);else{selItem=null;showDetail();highlight();showCard()}});
+for(const tr of document.querySelectorAll('#itemRows tr[data-item]')){
+ const go=()=>{selectItem(tr.dataset.item,true);$('view').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})};
+ tr.addEventListener('click',go);
+ tr.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
+}
+
+function init(){
+ if(!window.THREE){$('loading').textContent='The 3D model could not load. The parts list below still works.';return}
+ renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer.outputEncoding=THREE.sRGBEncoding;
+ view.prepend(renderer.domElement);
+ $('loading').remove();
+ scene=new THREE.Scene();
+ camera=new THREE.PerspectiveCamera(36,1,0.5,500);
+ camera.position.set(30,30,40);
+ controls=new THREE.OrbitControls(camera,renderer.domElement);
+ controls.target.set(-3,6,0);controls.enableDamping=!reduce;controls.minDistance=12;controls.maxDistance=130;controls.maxPolarAngle=Math.PI*0.49;
+ controls.update();
+ scene.add(new THREE.HemisphereLight(0xfff4e2,0x8a7560,0.75));
+ const sun=new THREE.DirectionalLight(0xffffff,0.85);sun.position.set(18,36,22);sun.castShadow=true;
+ sun.shadow.mapSize.set(1536,1536);Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:1,far:120});scene.add(sun);
+ ray=new THREE.Raycaster();mouse=new THREE.Vector2();
+ build();
+ scene.traverse(o=>{if(o.userData.fo){o.userData.home=o.position.clone();floaters.push(o)}});
+ const ro=new ResizeObserver(size);ro.observe(view);size();
+ bindPointer();
+ buildLabels();
+ highlight();
+ renderer.setAnimationLoop(tick);
+}
+function size(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(!size.done){const d=Math.min(110,Math.max(46,66/camera.aspect));const off=camera.position.clone().sub(controls.target).setLength(d);camera.position.copy(controls.target).add(off);size.done=true}}
+
+function mat(color,o={}){return new THREE.MeshStandardMaterial(Object.assign({color,roughness:0.7,metalness:0},o))}
+function put(mesh,part,parent,shadow=true,shell){
+ mesh.castShadow=shadow;if(shell)mesh.userData.shell=shell;mesh.receiveShadow=true;
+ if(part){mesh.userData.part=part;(parts3d[part]=parts3d[part]||[]).push(mesh);pickables.push(mesh)}
+ parent.add(mesh);return mesh;
+}
+// piece = a group for the build steps; item = the numbered piece; fo = where it floats to when pulled apart
+const PH={},PH_SAME={rings:'turntable',labels:'turntable',switchScrew:'turntable',cellFeet:'cells',legs:'cells'};
+function tag(m,piece,fo,item){m.userData.piece=piece;(pieces[piece]=pieces[piece]||[]).push(m);
+ const it=item||(IDX[piece]!=null?piece:null);if(it){m.userData.item=it;(items3d[it]=items3d[it]||[]).push(m)}
+ if(fo){const k=PH_SAME[piece]||piece;if(PH[k]==null)PH[k]=Object.keys(PH).length*2.39;m.userData.fo=new THREE.Vector3(...fo);m.userData.ph=PH[k]}return m}
+function box(w,h,d,color,x,y,z,part,parent,o){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color,o));m.position.set(x,y+h/2,z);return put(m,part,parent)}
+function cyl(rt,rb,h,color,x,y,z,part,parent,o,seg=40){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat(color,o));m.position.set(x,y+h/2,z);return put(m,part,parent)}
+function label(text,x,y,z,parent){
+ const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');
+ g.fillStyle='#14171a';g.beginPath();g.arc(32,32,28,0,7);g.fill();g.fillStyle='#fff';g.font='bold 36px "IBM Plex Mono", monospace';g.textAlign='center';g.textBaseline='middle';g.fillText(text,32,34);
+ const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:true}));s.scale.set(1.1,1.1,1);s.position.set(x,y,z);parent.add(s);return s;
+}
+
+// Heights in inches. Foot blocks 0.1 to 1.6, cells 1.6 to 1.95, legs 1.95 to 3.35, base 3.35 to 4.1, turntable 4.45 to 4.95.
+const WOOD34=0xd6b483, WOOD12=0xe2c597, STEEL=0xa9adb2, DARK=0x2b2b2e, PINE=0xe8cf9f;
+function build(){
+ const W=scene;
+ // table
+ const table=box(64,1,44,0x6e4a30,-6,-1,0,null,W);table.castShadow=false;
+ // tray (stays put when floating)
+ const TM={metalness:0.6,roughness:0.35};
+ tag(box(24,0.1,24,0xb9bcc0,0,0,0,'tray',W,TM),'tray');
+ for(const [w,d,x,z] of [[24,0.12,0,12],[24,0.12,0,-12],[0.12,24,12,0],[0.12,24,-12,0]])tag(box(w,1,d,0xb9bcc0,x,0,z,'tray',W,TM),'tray');
+ // four corners: foot block, load cell, leg block
+ const CEL={metalness:0.7,roughness:0.3};
+ for(const [c,sx,sz] of [['FL',-1,1],['FR',1,1],['BR',1,-1],['BL',-1,-1]]){
+  const x=8.25*sx,z=8.25*sz;
+  tag(box(3.5,1.5,3.5,PINE,x,0.1,z,'scrap',W),'cellFeet',[sx,1.2,sz],'foot'+c);
+  tag(box(1.35,0.3,1.35,0xc7cbd0,x,1.6,z,'loadcell',W,CEL),'cells',[2.6*sx,2.2,2.6*sz],'cell'+c);
+  tag(cyl(0.22,0.22,0.05,0xe8eaed,x,1.9,z,'loadcell',W,CEL,16),'cells',[2.6*sx,2.2,2.6*sz],'cell'+c);
+  tag(box(3.5,1.4,3.5,PINE,x,1.95,z,'scrap',W),'legs',[sx,3.4,sz],'leg'+c);
+  // the hole under the cell, the cell's 2 screws, and the 2 screws down through the base into the leg
+  const hl=cyl(0.5,0.5,0.02,0x3a2a1a,x,1.6,z,'scrap',W,{},20);hl.castShadow=false;tag(hl,'cellFeet',[sx,1.2,sz],'foot'+c);
+  for(const d of [-1,1]){
+   tag(cyl(0.05,0.05,0.55,0x8a8f94,x+0.52*d,1.4,z+0.52*d,'loadcell',W,{metalness:0.8},8),'cells',[2.6*sx,2.2,2.6*sz],'cell'+c);
+   tag(cyl(0.11,0.11,0.04,0x8a8f94,x+0.52*d,1.9,z+0.52*d,'loadcell',W,{metalness:0.8},10),'cells',[2.6*sx,2.2,2.6*sz],'cell'+c);
+   const bx=x-0.9*sx*(d<0?1:0.2),bz=z-0.9*sz*(d<0?0.2:1);
+   tag(cyl(0.07,0.07,2.0,0x8a8f94,bx,2.15,bz,'scrap',W,{metalness:0.8},8),'legs',[sx,3.4,sz],'leg'+c);
+   tag(cyl(0.18,0.18,0.04,0x8a8f94,bx,4.1,bz,'scrap',W,{metalness:0.8},12),'legs',[sx,3.4,sz],'leg'+c);
+  }
+ }
+ // base with center hole
+ const sh=new THREE.Shape();sh.moveTo(-10,-10);sh.lineTo(10,-10);sh.lineTo(10,10);sh.lineTo(-10,10);sh.lineTo(-10,-10);
+ const hole=new THREE.Path();hole.absarc(0,0,1.25,0,Math.PI*2,true);sh.holes.push(hole);
+ const pg=new THREE.ExtrudeGeometry(sh,{depth:0.75,bevelEnabled:false});pg.rotateX(-Math.PI/2);
+ const base=new THREE.Mesh(pg,mat(WOOD34));base.position.y=3.35;tag(put(base,'ply34',W),'base',[0,5,0]);
+ // motor plate and motor
+ tag(box(4,0.25,4,0xc8a77a,0,4.1,0,'scrap',W),'motorPlate',[-11,8,8]);
+ const MF=[-11,6.5,8];
+ tag(box(1.66,1.6,1.66,DARK,0,2.5,0,'motor',W,{metalness:0.4,roughness:0.5}),'motor',MF);
+ tag(box(1.7,0.18,1.7,0x8d9196,0,3.9,0,'motor',W,{metalness:0.7,roughness:0.3}),'motor',MF);
+ tag(box(1.7,0.18,1.7,0x8d9196,0,2.5,0,'motor',W,{metalness:0.7,roughness:0.3}),'motor',MF);
+ tag(cyl(0.1,0.1,0.8,0xdadde0,0,4.35,0,'motor',W,{metalness:0.8,roughness:0.2},12),'motor',MF);
+ // home switch on the base
+ tag(box(0.8,0.3,0.4,0x1d1d1f,6.9,4.1,-5.3,'switch',W),'switch',[4,8.5,-3]);
+ const lever=box(0.9,0.05,0.25,0xc0c4c8,6.7,4.42,-5.3,'switch',W,{metalness:0.8});lever.rotation.z=0.25;tag(lever,'switch',[4,8.5,-3]);
+ // bearing
+ const bs=new THREE.Shape();bs.moveTo(-6,-6);bs.lineTo(6,-6);bs.lineTo(6,6);bs.lineTo(-6,6);bs.lineTo(-6,-6);
+ const bh=new THREE.Path();bh.absarc(0,0,4.6,0,Math.PI*2,true);bs.holes.push(bh);
+ for(const [y,r,f] of [[4.1,0,10.5],[4.27,Math.PI/4,12.5]]){
+  const g=new THREE.ExtrudeGeometry(bs,{depth:0.14,bevelEnabled:false});g.rotateX(-Math.PI/2);
+  const m=new THREE.Mesh(g,mat(0x9aa0a6,{metalness:0.75,roughness:0.35}));m.position.y=y;m.rotation.y=r;tag(put(m,'bearing',W),'bearing',[0,f,0]);
+ }
+ const balls=new THREE.Mesh(new THREE.TorusGeometry(5.3,0.12,8,64),mat(0x6d7277,{metalness:0.8,roughness:0.3}));balls.rotation.x=Math.PI/2;balls.position.y=4.25;tag(put(balls,'bearing',W),'bearing',[0,11.5,0]);
+ // turntable (this group turns)
+ turn=new THREE.Group();W.add(turn);
+ tag(cyl(9,9,0.5,WOOD12,0,4.45,0,'ply12',turn,{},96),'turntable',[0,15,0]);
+ tag(cyl(0.09,0.09,0.2,0x8a8f94,6.7,4.25,-5.3,'hardware',turn,{metalness:0.8},10),'switchScrew',[0,15,0]);
+ tag(cyl(0.6,0.6,0.12,0x9fa4a9,0,4.95,0,'coupler',turn,{metalness:0.8,roughness:0.25},24),'coupler',[0,18,0]);
+ tag(cyl(0.35,0.35,0.25,0x9fa4a9,0,5.05,0,'coupler',turn,{metalness:0.8,roughness:0.25},20),'coupler',[0,18,0]);
+ const prof=[[0,0],[1.32,0],[1.4,0.12],[1.4,3.7],[1.32,4.0],[1.18,4.25],[1.16,4.3],[1.16,4.95],[1.12,5]].map(([x,y])=>new THREE.Vector2(x,y));
+ const jarGeo=new THREE.LatheGeometry(prof,40);
+ const glass={transparent:true,opacity:0.32,roughness:0.08,metalness:0.1,color:0xd8f0ee,side:THREE.DoubleSide,depthWrite:false};
+ for(let k=0;k<8;k++){
+  const a=k*Math.PI/4,c=Math.cos(a),s=Math.sin(a),x=6.25*c,z=6.25*s,JF=[3*c,19,3*s],JI='jar'+(k+1);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.5,0.09,8,40),mat(0xc29b68));ring.rotation.x=Math.PI/2;ring.position.set(x,5.0,z);tag(put(ring,'ply12',turn,false),'rings',[0,15,0]);
+  const j=new THREE.Mesh(jarGeo,mat(0,glass));j.position.set(x,4.95,z);j.renderOrder=2;tag(put(j,'jars',turn,false,'jar'+k),'jars',JF,JI);
+  for(const y of [4.45,4.7]){const t=new THREE.Mesh(new THREE.TorusGeometry(1.17,0.04,6,40),mat(0xbfe2de,{transparent:true,opacity:0.5}));t.rotation.x=Math.PI/2;t.position.y=y;put(t,'jars',j,false)}
+  const liq=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.3,1,32),mat(0xe9c46a,{transparent:true,opacity:0.7,roughness:0.2}));
+  liq.geometry.translate(0,0.5,0);liq.position.set(x,5.08,z);liq.scale.y=0.001;liq.visible=false;tag(put(liq,'jars',turn,false),'jars',JF,JI);
+  jars.push({liq,fill:0,x,z});
+  const o=8.35;tag(label(String(k+1),o*c,5.15,o*s,turn),'labels',[0,15,0]);
+ }
+ // spout stand on its own foot, off the scale
+ tag(box(4,0.75,10,WOOD34,14.4,0,0,'ply34',W),'spoutFoot',[12,0.6,0]);
+ tag(box(0.75,14.85,3,WOOD34,12.775,0.75,0,'ply34',W),'upright',[12,1.6,0]);
+ tag(box(7.775,0.75,3,WOOD34,9.2625,15.6,0,'ply34',W),'arm',[12,4,0]);
+ const FM={metalness:0.85,roughness:0.25};
+ const fun=new THREE.Mesh(new THREE.CylinderGeometry(1.5,0.22,2.2,32,1,true),mat(0xcfd3d6,Object.assign({side:THREE.DoubleSide},FM)));fun.position.set(8.2,17.45,0);tag(put(fun,'funnel',W),'funnel',[12,6.5,0]);
+ tag(cyl(0.2,0.2,1.3,0xcfd3d6,8.2,15.2,0,'funnel',W,FM,16),'funnel',[12,6.5,0]);
+ const tc=new THREE.CatmullRomCurve3([[8.2,15.4,0],[8.15,14.4,0.15],[7.5,13.3,0.25],[6.5,12.3,0.1],[6.25,11.7,0],[6.25,10.95,0]].map(p=>new THREE.Vector3(...p)));
+ tag(put(new THREE.Mesh(new THREE.TubeGeometry(tc,60,0.24,10,false),mat(0xf0ece4,{transparent:true,opacity:0.85,roughness:0.4})),'tubing',W),'tube',[12,1.5,0]);
+ tag(box(0.6,4.2,0.4,0xc8a77a,6.25,11.4,-0.5,'scrap',W),'holder',[12,1.2,-2.5]);
+ // the still's outlet (not part of the build)
+ const pc=new THREE.CatmullRomCurve3([[17,21,-6],[12,20.6,-2],[9,20.3,-0.3],[8.2,19.9,0],[8.2,19.3,0]].map(p=>new THREE.Vector3(...p)));
+ const pipe=new THREE.Mesh(new THREE.TubeGeometry(pc,40,0.22,10,false),mat(0xb87333,{metalness:0.8,roughness:0.35}));pipe.castShadow=true;W.add(pipe);tag(pipe,'still',[12,8,0]);
+ drip=new THREE.Mesh(new THREE.SphereGeometry(0.13,10,8),mat(0xe9c46a,{transparent:true,opacity:0.85}));drip.position.set(8.2,19.2,0);drip.visible=!reduce;W.add(drip);tag(drip,'still',[12,8,0]);
+ stream=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,1,8),mat(0xe9c46a,{transparent:true,opacity:0.8}));stream.visible=false;W.add(stream);
+ // electronics stand and box
+ const ex=-20,ez=-6,ey=10;
+ tag(box(5,ey,5,0x8a6a4a,ex,0,ez,'scrap',W),'stand');
+ tag(box(7,0.2,5,0xe9eef0,ex,ey,ez,'ebox',W,{transparent:true,opacity:0.55}),'eboxBody',null,'box').userData.shell='box';
+ for(const [w,d,x,z] of [[7,0.1,0,2.45],[7,0.1,0,-2.45],[0.1,5,3.45,0],[0.1,5,-3.45,0]])tag(box(w,3,d,0xe9eef0,ex+x,ey,ez+z,'ebox',W,{transparent:true,opacity:0.3,depthWrite:false}),'eboxBody',null,'box').userData.shell='box';
+ tag(box(6.4,0.35,2.2,0xf4f4f1,ex,ey+0.2,ez-0.9,'kit',W),'breadboard',[0,4,0]);
+ tag(box(1.7,0.12,0.7,0x1f5fbf,ex-1.6,ey+0.55,ez-1.2,'nano',W),'nano',[0,5.5,0]);
+ tag(box(0.6,0.12,0.8,0x1e7a3c,ex+0.6,ey+0.55,ez-0.9,'driver',W),'driver',[0,5.5,0]);
+ tag(box(0.4,0.3,0.4,0x9aa0a6,ex+0.6,ey+0.67,ez-0.9,'driver',W,{metalness:0.7}),'driver',[0,5.5,0]);
+ tag(box(1.1,0.1,0.8,0x2d8a4e,ex+1.5,ey+0.25,ez+1.4,'loadcell',W),'hx711',[0,4.5,0]);
+ tag(cyl(0.2,0.2,0.5,0x1e4fa8,ex+2.3,ey+0.55,ez-0.7,'kit',W,{},16),'cap',[0,5,0]);
+ // lid with buzzer and button
+ tag(box(7,0.12,5,0xe9eef0,ex,ey+3,ez,'ebox',W,{transparent:true,opacity:0.28,depthWrite:false}),'lid',[0,8,0]).userData.shell='box';
+ tag(cyl(0.45,0.45,0.4,0x111111,ex-2,ey+3.12,ez+1,'kit',W,{},24),'lid',[0,8,0],'buzzer');
+ tag(box(0.6,0.25,0.6,0x222222,ex+2,ey+3.12,ez+1,'kit',W),'lid',[0,8,0],'button');
+ tag(cyl(0.22,0.22,0.18,0xc0392b,ex+2,ey+3.37,ez+1,'kit',W,{},16),'lid',[0,8,0],'button');
+ // power supply brick on the table
+ tag(box(2.2,1.2,3.4,0x161616,ex+3,0,ez+12,'psu',W),'psu',[0,1.5,3]);
+ // cables (clickable, hidden while floating)
+ const cable=(item,part,pts,c=0x333333,r=0.12)=>{const cv=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));const m=new THREE.Mesh(new THREE.TubeGeometry(cv,80,r,8,false),mat(c));put(m,part,W);tag(m,'cables',null,item);cables.push(m)};
+ cable('motorCable','motor',[[ex+3.4,ey+0.5,ez+1],[ex+8,ey-1,ez+3],[-13,3.2,1],[-8,2.9,1],[-3,3,0.6],[-0.95,3.2,0.4]]);
+ cable('cellWires','loadcell',[[ex+3.4,ey+0.5,ez+1.8],[ex+9,ey-2,ez+5],[-13,3,-4],[-10.5,2.6,-6.5],[-8.25,1.78,-7.4]],0x7a1d1d);
+ cable('cellWires','loadcell',[[-8.25,1.78,-7.4],[-7.6,2.9,0],[-8.25,1.78,7.4],[0,2.9,7.6],[8.25,1.78,7.4],[7.6,2.9,0],[8.25,1.78,-7.4],[0,2.9,-7.6],[-7.4,1.78,-8.25]],0x7a1d1d,0.08);
+ cable('switchWires','kit',[[ex+3.4,ey+0.4,ez-1],[ex+9,ey-3,ez-4],[-11.5,5,-6.6],[-9,4.3,-6.6],[2,4.25,-6.6],[6.3,4.25,-5.7],[6.5,4.25,-5.4]],0x2a2a6a);
+ cable('powerLead','psu',[[ex+3,1.2,ez+10.3],[ex+3,4,ez+6],[ex+3.2,ey-1,ez+2.6],[ex+3.4,ey+0.3,ez+1.6]],0x111111);
+ setStatus('');
+}
+
+// ---------- Highlight and picking ----------
+const itemOf=m=>m.userData.item||(m.parent&&m.parent.userData.item)||null;
+function highlight(){
+ if(!renderer)return;
+ const focus=stepsOn?new Set(STEPS[stepNow].focus||STEPS[stepNow].show||[]):null;
+ for(const [id,ms] of Object.entries(parts3d))for(const m of ms){
+  const on=focus?focus.has(m.userData.piece||(m.parent&&m.parent.userData.piece)):(selItem?itemOf(m)===selItem:id===sel);
+  m.material.emissive.setHex(on?ACC:0);m.material.emissiveIntensity=on?0.55:0;
+ }
+}
+function partAt(e){
+ const r=renderer.domElement.getBoundingClientRect();
+ mouse.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
+ ray.setFromCamera(mouse,camera);
+ const hits=ray.intersectObjects(pickables,false).filter(h=>h.object.visible&&!h.object.userData.ghost);
+ if(!hits.length)return null;
+ let o=hits[0].object;const k=o.userData.shell;
+ if(k){for(const h of hits.slice(1)){if(h.object.userData.shell===k)break;if(!h.object.userData.shell){o=h.object;break}}}
+ return {part:o.userData.part,item:itemOf(o)};
+}
+function bindPointer(){
+ const el=renderer.domElement;let down=null;const pts=new Set();
+ el.addEventListener('pointerdown',e=>{pts.add(e.pointerId);down=pts.size>1?null:{x:e.clientX,y:e.clientY,t:performance.now()}});
+ const up=e=>{
+  pts.delete(e.pointerId);
+  if(e.type==='pointerup'&&down&&performance.now()-down.t<700&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<(e.pointerType==='mouse'?6:14)){const p=partAt(e);if(p){if(p.item)selectItem(p.item,false);else select(p.part,false)}}
+  down=null;
+ };
+ el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+ el.addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse'||e.buttons){tip.style.display='none';return}
+  const p=partAt(e);
+  if(!p){tip.style.display='none';el.style.cursor='grab';return}
+  el.style.cursor='pointer';
+  tip.textContent=p.item?`#${numOf(p.item)}  ${ITEMS[IDX[p.item]].name}  ·  click to see how it connects`:byId[p.part].name;
+  const r=view.getBoundingClientRect();tip.style.display='block';
+  const x=Math.min(e.clientX-r.left+14,r.width-tip.offsetWidth-8);tip.style.left=Math.max(8,x)+'px';tip.style.top=(e.clientY-r.top+16)+'px';
+ });
+ el.addEventListener('pointerleave',()=>tip.style.display='none');
+}
+function select(id,fromList){
+ if(!byId[id])return;sel=id;selItem=null;showDetail();highlight();showCard();
+ if(fromList&&renderer&&!floatGoal&&!cyc.running&&!stepsOn&&INSIDE.includes(id))setFloat(true);
+ try{if(location.hash!=='#'+id)history.replaceState(null,'','#'+id)}catch(e){}
+}
+function selectItem(k,fromList){
+ const I=ITEMS[IDX[k]];if(!I)return;sel=I.part;selItem=k;showDetail();highlight();showCard();
+ if(fromList&&renderer&&!floatGoal&&!cyc.running&&!stepsOn&&INSIDE_ITEMS.test(k))setFloat(true);
+ try{const h='#n'+numOf(k);if(location.hash!==h)history.replaceState(null,'','#'+'n'+numOf(k))}catch(e){}
+}
+const INSIDE_ITEMS=/^(leg|cell|foot|motor$|motorPlate|bearing|switch|coupler|breadboard|nano|driver|cap|hx711)/;
+
+// ---------- Piece card in the model ----------
+function showCard(){
+ const I=selItem?ITEMS[IDX[selItem]]:null;
+ const on=!!I&&!stepsOn&&!(typeof cyc!=='undefined'&&cyc.running);
+ $('card').hidden=!on;if(!stepsOn)$('hint').hidden=on;
+ if(!on)return;
+ $('cNum').textContent='#'+numOf(selItem);$('cName').textContent=I.name;
+ $('cFrom').textContent='Comes from: '+byId[I.part].name;
+ $('cConn').textContent=connText(I);
+ {const h=howOf(I);$('cHowB').hidden=!h;$('cHow').textContent=h}
+ {const c=closeOf(selItem);$('cCorner').hidden=!c;if(c){$('cCorner').textContent='See the close-up drawing of '+c[2];$('cCorner').dataset.to=c[1];$('cCorner').href='#'+c[1]}}
+ $('card').scrollTop=0;
+}
+$('cClose').addEventListener('click',()=>{selItem=null;showDetail();highlight();showCard()});
+$('cCorner').addEventListener('click',e=>{e.preventDefault();$(e.currentTarget.dataset.to||'cornerSec').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})});
+
+// ---------- Float apart ----------
+function setFloat(on,snap){
+ if(!renderer)return;
+ if(on&&cyc.running)stopCycle();
+ floatGoal=on?1:0;
+ const b=$('bFloat');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');
+ b.textContent=on?'Put back together':'Float apart';
+ if(reduce||snap){floatT=floatGoal;if(snap){floatE=floatGoal}}
+}
+$('bFloat').addEventListener('click',()=>setFloat(!floatGoal));
+
+// ---------- Number labels ----------
+let numsOn=false,_bx,_mb,_v;const lbs={};
+function buildLabels(){
+ _bx=new THREE.Box3();_mb=new THREE.Box3();_v=new THREE.Vector3();
+ const wrap=$('labels');
+ for(const I of ITEMS){if(!items3d[I.k])continue;const b=document.createElement('button');b.type='button';b.className='lb';b.textContent=numOf(I.k);b.tabIndex=-1;b.title='#'+numOf(I.k)+' '+I.name;
+  b.addEventListener('click',()=>selectItem(I.k,false));wrap.append(b);lbs[I.k]=b}
+}
+function setNums(on){numsOn=on;const b=$('bNums');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');b.textContent=on?'Hide numbers':'Numbers';if(!on)for(const l of Object.values(lbs))l.style.display='none'}
+$('bNums').addEventListener('click',()=>setNums(!numsOn));
+function placeLabels(){
+ const w=view.clientWidth,h=view.clientHeight,list=[];
+ for(const [k,ms] of Object.entries(items3d)){
+  const l=lbs[k];if(!l)continue;_bx.makeEmpty();
+  for(const m of ms){if(!m.visible||m.userData.ghost||!m.geometry)continue;let p=m,vis=true;while(p){if(!p.visible){vis=false;break}p=p.parent}if(!vis)continue;
+   if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();_mb.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld);_bx.union(_mb)}
+  if(_bx.isEmpty()){l.style.display='none';continue}
+  _bx.getCenter(_v);const d=_v.distanceTo(camera.position);_v.project(camera);
+  if(_v.z>1||_v.x<-1.05||_v.x>1.05||_v.y<-1.05||_v.y>1.05){l.style.display='none';continue}
+  list.push({k,l,x:(_v.x+1)/2*w,y:(1-_v.y)/2*h,d});
+ }
+ list.sort((a,b)=>(b.k===selItem)-(a.k===selItem)||a.d-b.d);
+ const placed=[];
+ for(const o of list){
+  if(o.k!==selItem&&placed.some(q=>Math.abs(q.x-o.x)<30&&Math.abs(q.y-o.y)<26)){o.l.style.display='none';continue}
+  placed.push(o);o.l.style.display='block';o.l.classList.toggle('sel',o.k===selItem);
+  o.l.style.transform=`translate(${o.x.toFixed(1)}px,${o.y.toFixed(1)}px) translate(-50%,-50%)`;o.l.style.zIndex=o.k===selItem?2:1;
+ }
+}
+
+// ---------- Build steps ----------
+// From the blueprint's build section. Update this list as the full instructions get written.
+const STEPS=[
+ {t:'Cut the wood',x:'From the 1/2 in sheet, cut the 18 in round turntable. From the 3/4 in sheet, cut the 20 x 20 in base, a 4 x 10 in spout foot, a 3 x 15 in upright and a 3 x 7-3/4 in arm. From the 2x4, cut eight 3-1/2 in blocks: 4 legs and 4 feet. From scrap, cut a 4 x 4 in motor plate and a small strip to hold the tube.',show:['turntable','base','spoutFoot','upright','arm','legs','cellFeet','motorPlate','holder'],part:'ply34'},
+ {t:'Lay out the turntable',x:'Draw a circle 6-1/4 in from the center and mark 8 spots on it, 45 degrees apart. Outline each jar spot with a thin wood strip or a shallow ring so jars can\'t slide.',show:['rings','labels'],focus:['turntable','rings','labels'],part:'ply12'},
+ {t:'Drill the turntable center',x:'Drill a 1/4 in hole all the way through the center. On top, drill a 1 in wide pocket about 1/4 in deep at the same spot for the coupler.',focus:['turntable'],part:'ply12'},
+ {t:'Cut the base hole',x:'Cut a 2-1/2 in hole in the center of the base with the hole saw. The motor body drops through it.',focus:['base'],part:'ply34'},
+ {t:'Drill the motor plate',x:'Drill a 7/8 in center hole and four 1/8 in holes in a square 31 mm apart for the motor screws. Drill the four corner holes a little oversize so you can center the motor later.',focus:['motorPlate'],part:'scrap'},
+ {t:'Mount the motor',x:'Screw the motor under the motor plate with four M3 x 8 mm screws, shaft up. Set the plate on the base with the motor hanging through the hole, and screw it down loosely.',show:['motor'],focus:['motor','motorPlate'],part:'motor'},
+ {t:'Put on the bearing',x:'Center the bearing on the base around the motor plate and screw its bottom ring down. Drill a 3/8 in access hole through the base under one of the top ring\'s screw holes.',show:['bearing'],part:'bearing'},
+ {t:'Put on the turntable',x:'Set the turntable on the bearing with the shaft poking up through the center hole. Line up each top ring hole with the access hole and drive a screw up from underneath.',focus:['turntable','rings','labels'],part:'ply12'},
+ {t:'Fit the coupler',x:'Drop the coupler over the shaft into the pocket, tighten its set screw on the flat of the shaft, and screw the flange to the turntable. Spin by hand. If it drags, loosen the motor plate, spin a few turns, and retighten.',show:['coupler'],part:'coupler'},
+ {t:'Mount the load cells',x:'Glue and screw a leg block under each corner of the base, flush with the corner. Drill a 1 in wide, 1/4 in deep hole in the center of each foot block, set a cell on it with the rim on the wood and the button up, and hold it with two small screws or hot glue. Make a shallow dimple in the center of each leg for the button. Solder the four cells together as the wiring list shows.',show:['cells'],focus:['legs','cells','cellFeet'],part:'loadcell'},
+ {t:'Set it in the tray',x:'Set the four feet in the tray and lower the base onto them, each leg\'s dimple on its cell\'s button. Check that only the four buttons touch the base: not the tray, not the motor, not a tight cable.',show:['tray'],focus:['tray','cellFeet','cells','legs'],part:'tray'},
+ {t:'Mount the home switch',x:'Screw the lever switch to the base under the turntable edge. Drive a small screw into the turntable\'s underside so its head presses the lever only when jar 1 is under the spout.',show:['switch','switchScrew'],part:'switch'},
+ {t:'Build the spout stand, funnel and tube',x:'Screw the upright onto the spout foot and the arm onto the upright, so the arm reaches over jar 1. Set the foot on the table outside the tray and clamp it. The stand must not touch the base or turntable. Set the funnel in the arm\'s hole under the still\'s drip, and run the tube downhill to about 1 in over jar 1, held by the small strip.',show:['funnel','tube'],focus:['spoutFoot','upright','arm','funnel','tube','holder'],part:'funnel'},
+ {t:'Wire the electronics',x:'Wire the Nano, motor driver, HX711 board, button and buzzer on the breadboard as the blueprint\'s wiring list shows, then run cables to the motor, the load cells and the home switch. Zip-tie them under the base with a loose loop to the box, so they never pull on the scale. Keep the box up high and away from the jars.',show:['stand','eboxBody','breadboard','nano','driver','hx711','cap','lid','psu','cables'],part:'kit'},
+ {t:'Upload the code',x:'Load the blueprint\'s sketch onto the Nano with the Arduino app. The code has not been tested yet, so expect to fix things here.',focus:['nano'],part:'nano'},
+ {t:'Calibrate and test with water',x:'Calibrate the scale with something of known weight, then run all 8 jars with water before you use it on the still.',show:['jars'],focus:['jars'],part:'jars'}
+];
+const STEP_PIECES=new Set(STEPS.flatMap(s=>s.show||[]));
+let stepsOn=false, stepNow=0, stepTimer=null;
+const LSS='jarCarouselStep';
+try{const n=parseInt(localStorage.getItem(LSS),10);if(n>=1&&n<=STEPS.length)stepNow=n-1}catch(e){}
+$('stepList').innerHTML=STEPS.map((s,i)=>`<li data-i="${i}"><button type="button"><span class="sn">${i+1}</span><span><b>${esc(s.t)}</b><small>${esc(s.x)}</small></span></button></li>`).join('');
+for(const li of document.querySelectorAll('#stepList li'))li.querySelector('button').addEventListener('click',()=>{
+ goStep(+li.dataset.i,true);if(!stepsOn)setSteps(true);
+ $('view').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
+});
+function ghost(m,g){m.traverse(o=>{const M=o.material;if(!M)return;const u=o.userData;if(!!u.ghost===g)return;
+ if(!u.orig)u.orig={t:M.transparent,o:M.opacity,d:M.depthWrite,c:o.castShadow};
+ if(g){M.transparent=true;M.opacity=Math.min(u.orig.o,0.08);M.depthWrite=false;o.castShadow=false}
+ else{M.transparent=u.orig.t;M.opacity=u.orig.o;M.depthWrite=u.orig.d;o.castShadow=u.orig.c}
+ M.needsUpdate=true;u.ghost=g})}
+function applySteps(){
+ if(!renderer)return;
+ const vis=new Set();for(let i=0;i<=stepNow;i++)for(const p of STEPS[i].show||[])vis.add(p);
+ for(const [p,ms] of Object.entries(pieces)){const g=stepsOn&&STEP_PIECES.has(p)&&!vis.has(p);for(const m of ms)ghost(m,g)}
+ highlight();
+}
+function renderSteps(){
+ const s=STEPS[stepNow],n=STEPS[stepNow+1];
+ $('sNum').textContent=`Step ${stepNow+1} of ${STEPS.length}`;
+ $('sTitle').textContent=s.t;$('sText').textContent=s.x;
+ $('sNext').textContent=n?'Next: '+n.t:'This is the last step for now.';
+ $('sBack').disabled=stepNow===0;$('sFwd').disabled=!n;
+ for(const li of document.querySelectorAll('#stepList li')){const i=+li.dataset.i;li.classList.toggle('now',i===stepNow);li.classList.toggle('done',i<stepNow);li.querySelector('button').setAttribute('aria-current',i===stepNow?'step':'false')}
+ $('stepBox').hidden=!stepsOn;statusEl.hidden=stepsOn;$('hint').hidden=stepsOn;showCard();
+ applySteps();
+}
+function goStep(i,save){
+ stepNow=Math.max(0,Math.min(STEPS.length-1,i));
+ if(stepsOn&&STEPS[stepNow].part)select(STEPS[stepNow].part,false);
+ renderSteps();if(save)saveStep();
+}
+function setSteps(on){
+ stepsOn=on;
+ if(on&&renderer&&cyc.running)stopCycle();
+ const b=$('bSteps');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');b.textContent=on?'Hide build steps':'Build steps';
+ if(on&&STEPS[stepNow].part){sel=STEPS[stepNow].part;selItem=null;showDetail()}
+ renderSteps();
+}
+function saveStep(){
+ clearTimeout(stepTimer);
+ stepTimer=setTimeout(async()=>{
+  const n=stepNow+1;
+  try{localStorage.setItem(LSS,String(n))}catch(e){}
+  stepTimer=null;
+ },400);
+}
+$('bSteps').addEventListener('click',()=>setSteps(!stepsOn));
+$('sBack').addEventListener('click',()=>goStep(stepNow-1,true));
+$('sFwd').addEventListener('click',()=>goStep(stepNow+1,true));
+
+// ---------- Fill cycle ----------
+const INSIDE=['motor','loadcell','bearing','scrap','switch','hardware','coupler'];
+const TARGET=350, cyc={running:false,jar:0,phase:'fill',t:0,rot:0,rotFrom:0,done:false};
+function setStatus(t,alarm){statusEl.innerHTML=t?`<span>${esc(t)}</span>`:'';statusEl.classList.toggle('alarm',!!alarm)}
+function stopCycle(){cyc.running=false;$('bRun').textContent=cyc.done?'Run a fill cycle':'Keep going';stream.visible=false;if(!cyc.done&&cyc.jar+cyc.t>0)setStatus('Paused on jar '+(cyc.jar+1))}
+function resetCycle(){
+ cyc.running=false;cyc.jar=0;cyc.phase='fill';cyc.t=0;cyc.rot=0;cyc.done=false;turn.rotation.y=0;
+ for(const j of jars){j.fill=0;j.liq.scale.y=0.001;j.liq.visible=false}
+ stream.visible=false;$('bRun').textContent='Run a fill cycle';setStatus('');
+}
+$('bRun').addEventListener('click',()=>{
+ if(!renderer)return;
+ if(cyc.running){stopCycle();return}
+ if(cyc.done)resetCycle();
+ if(floatGoal)setFloat(false);
+ if(stepsOn)setSteps(false);
+ cyc.running=true;$('bRun').textContent='Pause';showCard();
+});
+$('bReset').addEventListener('click',()=>{
+ if(!renderer)return;resetCycle();
+ setFloat(false,true);
+ controls.target.set(-3,6,0);camera.position.set(30,30,40);size.done=false;size();controls.update();
+});
+function stepCycle(dt){
+ if(!cyc.running)return;
+ const sp=reduce?4:1;
+ if(cyc.phase==='fill'){
+  cyc.t=Math.min(1,cyc.t+dt*sp/2.6);
+  const J=jars[cyc.jar];J.fill=cyc.t;J.liq.visible=true;J.liq.scale.y=Math.max(0.001,3.4*cyc.t);
+  const top=5.08+3.4*cyc.t;stream.visible=!reduce;stream.position.set(6.25,(10.95+top)/2,0);stream.scale.y=Math.max(0.1,10.95-top);
+  setStatus(`Filling jar ${cyc.jar+1} of 8: ${Math.round(TARGET*cyc.t)} of ${TARGET} g`);
+  if(cyc.jar===7&&cyc.t<0.15)setStatus('Three beeps: jar 8 is the last one. '+Math.round(TARGET*cyc.t)+' of '+TARGET+' g');
+  if(cyc.t>=1){
+   if(cyc.jar===7){cyc.done=true;cyc.running=false;stream.visible=!reduce;setStatus('Alarm: all 8 jars are full. The board cannot stop the still, so someone needs to come.',true);$('bRun').textContent='Run a fill cycle';return}
+   cyc.phase='turn';cyc.t=0;cyc.rotFrom=turn.rotation.y;stream.visible=false;
+  }
+ }else{
+  cyc.t=Math.min(1,cyc.t+dt*sp/1.4);
+  const e=cyc.t<0.5?2*cyc.t*cyc.t:1-Math.pow(-2*cyc.t+2,2)/2;
+  turn.rotation.y=cyc.rotFrom+e*Math.PI/4;
+  setStatus(`Target reached. Turning to jar ${cyc.jar+2}, then zeroing the scale`);
+  if(cyc.t>=1){cyc.jar++;cyc.phase='fill';cyc.t=0}
+ }
+}
+
+// ---------- Loop ----------
+let last=performance.now();
+function tick(now){
+ const dt=Math.min(0.05,(now-last)/1000);last=now;clock+=dt;
+ if(floatT!==floatGoal){const s=dt*1.3;floatT=floatGoal>floatT?Math.min(1,floatT+s):Math.max(0,floatT-s)}
+ const e=floatT*floatT*(3-2*floatT);
+ if(e!==floatE){const d=(e-floatE)*7;controls.target.y+=d;camera.position.y+=d;floatE=e}
+ const bob=reduce?0:0.22*e;
+ for(const o of floaters){const f=o.userData.fo,h=o.userData.home;o.position.set(h.x+f.x*e,h.y+f.y*e+(bob?Math.sin(clock*1.3+o.userData.ph)*bob:0),h.z+f.z*e)}
+ for(const c of cables)c.visible=e<0.03;
+ if(e>0.03)stream.visible=false;
+ stepCycle(dt);
+ if(drip&&!reduce){dripT=(dripT+dt*(cyc.running&&cyc.phase==='fill'?2.2:0.8))%1;drip.position.y-=1.1*dripT*dripT}
+ controls.update();renderer.render(scene,camera);
+ if(numsOn)placeLabels();
+}
+
+// ---------- Start ----------
+if(matchMedia('(pointer: coarse)').matches)$('hint').textContent='Drag to turn, pinch to zoom, two fingers to slide';
+const h=location.hash.slice(1);if(byId[h])sel=h;else{const n=/^n(\d+)$/.exec(h);if(n&&ITEMS[n[1]-1]){selItem=ITEMS[n[1]-1].k;sel=ITEMS[n[1]-1].part}}
+showDetail();
+try{init();showCard()}catch(err){const l=$('loading');if(l)l.textContent='The 3D model could not load. The parts list below still works.';console.error(err)}
+renderSteps();
+}
+</script>
+</body>
+</html>
