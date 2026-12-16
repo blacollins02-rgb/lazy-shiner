@@ -6,3 +6,5 @@ A homemade rotating jar carousel: eight mason jars on a turning plywood board, f
 - **Code page:** `code/index.html`, with the two Arduino programs beside it: `code/cal.ino` (scale calibration) and `code/main.ino` (the main program)
 
 Notes typed into the 3D page save on the device that typed them.
+
+The 3D library (three.js r128, MIT license) is kept in `lib/` so the page does not depend on outside file hosts.
